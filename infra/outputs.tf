@@ -38,6 +38,42 @@ output "ebs_csi_role_arn" {
   value       = aws_iam_role.ebs_csi.arn
 }
 
+# -----------------------------------------------------------------------------
+# ECR / Jenkins hand-off
+# -----------------------------------------------------------------------------
+output "ecr_repository_name" {
+  description = "ECR repository name."
+  value       = aws_ecr_repository.app.name
+}
+
+output "ecr_repository_url" {
+  description = "Full ECR repository URL used by docker build/push."
+  value       = aws_ecr_repository.app.repository_url
+}
+
+output "ecr_registry" {
+  description = "ECR registry host used by docker login."
+  value       = split("/", aws_ecr_repository.app.repository_url)[0]
+}
+
+output "jenkins_role_arn" {
+  description = "IAM role attached to the Jenkins EC2 instance profile."
+  value       = aws_iam_role.jenkins.arn
+}
+
+output "jenkins_env" {
+  description = "Values the Jenkins pipeline needs (read with: terraform output -json jenkins_env)."
+  value = {
+    AWS_REGION           = var.aws_region
+    AWS_ACCOUNT_ID       = data.aws_caller_identity.current.account_id
+    ECR_REGISTRY         = split("/", aws_ecr_repository.app.repository_url)[0]
+    ECR_REPOSITORY       = aws_ecr_repository.app.name
+    ECR_REPOSITORY_URL   = aws_ecr_repository.app.repository_url
+    EKS_CLUSTER_NAME     = module.eks.cluster_name
+    EKS_CLUSTER_ENDPOINT = module.eks.cluster_endpoint
+  }
+}
+
 output "configure_kubectl" {
   description = "Command to configure kubectl locally."
   value       = "aws eks update-kubeconfig --name ${module.eks.cluster_name} --region ${var.aws_region} --profile ${var.aws_profile}"

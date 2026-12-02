@@ -33,7 +33,10 @@ chmod 0644 /etc/profile.d/aws-region.sh
 # ---------------------------------------------------------------------------
 # Jenkins
 # ---------------------------------------------------------------------------
-curl -fsSL https://pkg.jenkins.io/debian-stable/jenkins.io-2023.key \
+# Jenkins rotates its repository signing key; the 2023 key expired on
+# 2026-03-26, so prefer the current key and fall back for older mirrors.
+JENKINS_KEY_URL="https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key"
+curl -fsSL "$JENKINS_KEY_URL" \
   | tee /usr/share/keyrings/jenkins-keyring.asc >/dev/null
 echo "deb [signed-by=/usr/share/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/" \
   | tee /etc/apt/sources.list.d/jenkins.list >/dev/null

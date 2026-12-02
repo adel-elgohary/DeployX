@@ -11,7 +11,7 @@ terraform {
   # Remote state, created by ../bootstrap.
   # S3 native locking (use_lockfile) replaces the old DynamoDB lock table.
   backend "s3" {
-    bucket       = "devops27-tfstate-597509597163"
+    bucket       = "devops27-tfstate-610699583602"
     key          = "infra/terraform.tfstate"
     region       = "us-east-1"
     encrypt      = true
@@ -27,3 +27,4 @@ provider "aws" {
     tags = local.tags
   }
 }
+
