@@ -21,7 +21,15 @@ apt-get update -y
 apt-get install -y \
   ca-certificates curl gnupg lsb-release unzip git jq \
   apt-transport-https software-properties-common \
-  openjdk-17-jre openjdk-17-jdk
+  openjdk-21-jdk
+
+# Jenkins 2.5xx requires Java 21+; make sure the default JVM is 21.
+JAVA21_HOME="/usr/lib/jvm/java-21-openjdk-amd64"
+if [ -x "$JAVA21_HOME/bin/java" ]; then
+  update-alternatives --set java "$JAVA21_HOME/bin/java" || true
+  echo "export JAVA_HOME=$JAVA21_HOME" >/etc/profile.d/java21.sh
+  chmod 0644 /etc/profile.d/java21.sh
+fi
 
 # Make the region available to every shell.
 cat >/etc/profile.d/aws-region.sh <<EOF
@@ -123,13 +131,46 @@ fi
 # ---------------------------------------------------------------------------
 cat >/usr/local/bin/kubeconfig-${project_name}.sh <<'EOF'
 #!/bin/bash
-set -euo pipefail
-aws eks update-kubeconfig --name ${cluster_name} --region ${aws_region}
-kubectl get nodes
+# Point kubectl at the cluster; retries while the cluster is still being created.
+set -uo pipefail
+export HOME="$${HOME:-/root}"
+for attempt in $(seq 1 20); do
+  if aws eks update-kubeconfig --name ${cluster_name} --region ${aws_region} >/dev/null 2>&1; then
+    if kubectl get nodes; then
+      exit 0
+    fi
+  fi
+  sleep 30
+done
+echo "kubeconfig setup failed after retries" >&2
+exit 1
 EOF
 chmod +x /usr/local/bin/kubeconfig-${project_name}.sh
 
+# Keep kubectl working after every reboot, not just the first boot.
+cat >/etc/systemd/system/kubeconfig-${project_name}.service <<EOF
+[Unit]
+Description=Configure kubectl for the ${cluster_name} EKS cluster
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/kubeconfig-${project_name}.sh
+RemainAfterExit=yes
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable kubeconfig-${project_name}.service
+
 systemctl enable jenkins
 systemctl restart jenkins
+
+# Best effort at first boot; the systemd unit retries on later boots.
+systemctl start kubeconfig-${project_name}.service || true
 
 echo "DevOps-Project-27 bootstrap finished at $(date)" >/var/log/${project_name}-bootstrap.done

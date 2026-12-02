@@ -68,3 +68,14 @@ module "eks" {
 
   tags = local.tags
 }
+
+# The EKS API hostname resolves to the private endpoint from inside the VPC.
+# Allow the Jenkins instance (which lives in a public subnet) to reach it.
+resource "aws_vpc_security_group_ingress_rule" "jenkins_to_eks" {
+  security_group_id            = module.eks.cluster_security_group_id
+  description                  = "Jenkins to EKS API (private endpoint)"
+  ip_protocol                  = "tcp"
+  from_port                    = 443
+  to_port                      = 443
+  referenced_security_group_id = aws_security_group.jenkins.id
+}
