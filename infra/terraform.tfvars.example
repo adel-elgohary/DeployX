@@ -15,3 +15,7 @@ jenkins_volume_size   = 30
 
 # Replace with your own public IP in /32 form.
 admin_cidr = "203.0.113.10/32"
+
+# Extra public CIDRs allowed to reach Jenkins (8080) and SonarQube (9000).
+# Never use 0.0.0.0/0.
+additional_admin_cidrs = []
