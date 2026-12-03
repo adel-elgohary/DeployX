@@ -13,7 +13,7 @@ variable "aws_region" {
 variable "aws_profile" {
   description = "AWS CLI profile used by Terraform."
   type        = string
-  default     = "terraform.test"
+  default     = "default"
 }
 
 variable "state_bucket_name" {

@@ -54,3 +54,24 @@ resource "aws_ecr_repository" "flask_task_manager" {
     Name = "${var.project_name}-flask-task-manager"
   }
 }
+
+resource "aws_ecr_lifecycle_policy" "flask_task_manager" {
+  repository = aws_ecr_repository.flask_task_manager.name
+
+  policy = jsonencode({
+    rules = [
+      {
+        rulePriority = 1
+        description  = "Keep only the last 10 images"
+        selection = {
+          tagStatus   = "any"
+          countType   = "imageCountMoreThan"
+          countNumber = 10
+        }
+        action = {
+          type = "expire"
+        }
+      }
+    ]
+  })
+}

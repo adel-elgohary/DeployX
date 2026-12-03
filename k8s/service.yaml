@@ -5,6 +5,8 @@ metadata:
   namespace: deployx
   labels:
     app: deployx-flask
+    app.kubernetes.io/name: deployx-flask
+    app.kubernetes.io/part-of: deployx
 spec:
   type: ClusterIP
   selector:
@@ -12,5 +14,5 @@ spec:
   ports:
     - name: http
       port: 80
-      targetPort: 8000
+      targetPort: http
       protocol: TCP

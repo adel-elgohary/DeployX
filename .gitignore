@@ -25,5 +25,18 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Python / application build artifacts
+__pycache__/
+*.py[cod]
+.venv/
+deployx-flask.tar
+*.tar
+
+# Local Kubernetes / environment files
+kubeconfig
+*.kubeconfig
+.env
+.env.*
+
 # Local review artifacts (bundles / patches / zips)
 /backups/handoff/

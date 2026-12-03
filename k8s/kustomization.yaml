@@ -1,6 +1,14 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
+namespace: deployx
+
 resources:
+  - namespace.yaml
+  - rbac.yaml
   - deployment.yaml
   - service.yaml
+
+images:
+  - name: 610699583602.dkr.ecr.us-east-1.amazonaws.com/devops27/flask-task-manager
+    newTag: latest

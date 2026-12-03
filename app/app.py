@@ -1,7 +1,10 @@
 from flask import Flask, jsonify, request, render_template_string
+from prometheus_flask_exporter import PrometheusMetrics
 import socket
 
 app = Flask(__name__)
+metrics = PrometheusMetrics(app)
+metrics.info("deployx_app_info", "DeployX Flask task manager", version="1.0.0")
 
 tasks = []
 

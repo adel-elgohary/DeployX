@@ -11,9 +11,9 @@ variable "aws_region" {
 }
 
 variable "aws_profile" {
-  description = "AWS CLI profile used by the AWS provider."
+  description = "AWS CLI profile used by the AWS provider. Keep it identical to the identity that owns the remote state."
   type        = string
-  default     = "terraform.test"
+  default     = "default"
 }
 
 # -----------------------------------------------------------------------------

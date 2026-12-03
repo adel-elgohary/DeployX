@@ -4,3 +4,4 @@ metadata:
   name: deployx
   labels:
     app.kubernetes.io/part-of: deployx
+    managed-by: kubectl

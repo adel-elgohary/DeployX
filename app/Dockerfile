@@ -6,8 +6,8 @@ WORKDIR /build
 
 COPY requirements.txt .
 
-# Upgrade pip to a patched version and install dependencies
-RUN pip install --no-cache-dir --upgrade pip==26.2.0 \
+# Upgrade pip to the latest patched version and install dependencies
+RUN pip install --no-cache-dir --upgrade pip \
     && pip install \
     --no-cache-dir \
     --default-timeout=120 \
@@ -25,6 +25,9 @@ RUN apk upgrade --no-cache \
 
 WORKDIR /app
 
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
 # Copy Python dependencies
 COPY --from=builder /install /usr/local
 
@@ -38,4 +41,4 @@ USER 1001
 
 EXPOSE 8000
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "app:app"]
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--access-logfile", "-", "app:app"]

@@ -1,6 +1,6 @@
 project_name = "devops27"
 aws_region   = "us-east-1"
-aws_profile  = "terraform.test"
+aws_profile  = "default"
 
 cluster_name       = "devops27-eks"
 kubernetes_version = "1.36"
