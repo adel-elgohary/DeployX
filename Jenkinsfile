@@ -22,7 +22,7 @@ spec:
           mountPath: /docker-config
 
     - name: kubectl
-      image: bitnami/kubectl:1.36.4
+      image: alpine/kubectl:1.36.4
       command: ["cat"]
       tty: true
 
