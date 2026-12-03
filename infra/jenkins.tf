@@ -66,7 +66,7 @@ resource "aws_security_group" "jenkins" {
     from_port   = 8080
     to_port     = 8080
     protocol    = "tcp"
-    cidr_blocks = [var.admin_cidr]
+    cidr_blocks = concat([var.admin_cidr], var.additional_admin_cidrs)
   }
 
   ingress {
@@ -74,7 +74,7 @@ resource "aws_security_group" "jenkins" {
     from_port   = 9000
     to_port     = 9000
     protocol    = "tcp"
-    cidr_blocks = [var.admin_cidr]
+    cidr_blocks = concat([var.admin_cidr], var.additional_admin_cidrs)
   }
 
   egress {

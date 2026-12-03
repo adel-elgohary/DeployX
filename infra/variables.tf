@@ -108,6 +108,12 @@ variable "admin_cidr" {
   type        = string
 }
 
+variable "additional_admin_cidrs" {
+  description = "Extra public CIDRs (e.g. team members' IPs) allowed to reach Jenkins and SonarQube. Never use 0.0.0.0/0."
+  type        = list(string)
+  default     = []
+}
+
 variable "tags" {
   description = "Extra tags merged into the default tags."
   type        = map(string)

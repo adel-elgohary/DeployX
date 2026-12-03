@@ -61,6 +61,16 @@ output "jenkins_role_arn" {
   value       = aws_iam_role.jenkins.arn
 }
 
+output "jenkins_agent_role_arn" {
+  description = "IRSA role used by the Jenkins Kubernetes agent ServiceAccount."
+  value       = aws_iam_role.jenkins_agent.arn
+}
+
+output "jenkins_agent_service_account_annotation" {
+  description = "Command to bind the IRSA role to the jenkins ServiceAccount."
+  value       = "kubectl -n jenkins annotate serviceaccount jenkins eks.amazonaws.com/role-arn=${aws_iam_role.jenkins_agent.arn} --overwrite"
+}
+
 output "jenkins_env" {
   description = "Values the Jenkins pipeline needs (read with: terraform output -json jenkins_env)."
   value = {

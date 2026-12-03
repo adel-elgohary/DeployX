@@ -8,7 +8,8 @@
 - Jenkins EC2 + Elastic IP + IAM Instance Profile + SSM (بدون SSH)
 - Remote State على S3 مع قفل عبر `use_lockfile` (بديل DynamoDB الحديث)
 
-> باقي المشروع (Docker image، ArgoCD، Prometheus/Grafana، الـ manifests) مسؤولية باقي الفريق.
+> باقي المشروع (Docker image، ArgoCD، Prometheus/Grafana، manifests التطبيق) مسؤولية باقي الفريق.
+> Terraform بيدير الـ AWS infrastructure فقط + ملف RBAC الخاص بـ Jenkins agent (مش بيدير Deployment/Service بتوع التطبيق).
 
 ---
 
@@ -30,12 +31,15 @@
 │   ├── vpc.tf
 │   ├── eks.tf
 │   ├── addons.tf              # EBS CSI + IRSA
+│   ├── ecr.tf                 # ECR repos (reddit-clone + flask-task-manager)
+│   ├── irsa-jenkins-agent.tf  # IRSA role للـ Jenkins Kubernetes agent (ECR push)
 │   ├── jenkins.tf
 │   ├── outputs.tf
 │   ├── terraform.tfvars
 │   ├── templates/
 │   │   └── jenkins-user-data.sh.tftpl
 │   └── manifests/
+│       ├── jenkins-agent-irsa-rbac.yaml   # SA annotation + least-privilege RBAC
 │       └── storageclass-gp3.yaml
 └── README.md
 ```
@@ -64,10 +68,9 @@ S3 (buckets, policies, versioning)
 
 أسهل حل لحساب تعليمي: اربط `AdministratorAccess` بالمستخدم.
 
-> **ملاحظة مهمة:** البروفايل `terraform.test` الحالي عنده صلاحيات **قراءة EC2 فقط**.
-> محاولات `iam:CreateRole` و `s3:CreateBucket` و `ssm:GetParameter` (لجلب AMI) كلها بترجع `AccessDenied`،
-> فمش هينفع يعمل `apply` قبل ما الصلاحيات تتظبط. الحل الأسرع لحساب تعليمي:
-> ادخل بـ Root/Admin واربط `AdministratorAccess` بالمستخدم `terraform.test`.
+> **ملاحظة:** البنية الأساسية (VPC/EKS/Jenkins) اتعملها `apply` بالفعل على أكونت `610699583602`
+> باستخدام البروفايل `tf-admin-exec`. أي `apply` جديد لازم يكون **بعد مراجعة `terraform plan` صريحة**،
+> وممنوع أي `destroy` أو `replace` من غير موافقة.
 
 ### تجهيزات اتعملت على الجهاز
 
@@ -94,7 +97,7 @@ cp infra/terraform.tfvars.example infra/terraform.tfvars
 الـ region في `~/.aws/config` كان فيه خطأ (`us-east-1a`) وتم تصحيحه إلى `us-east-1`.
 
 ```bash
-aws sts get-caller-identity --profile terraform.test
+aws sts get-caller-identity --profile tf-admin-exec
 ```
 
 ### ج) إنشاء S3 bucket للـ State
@@ -106,7 +109,7 @@ terraform plan
 terraform apply
 ```
 
-هينشئ bucket باسم `devops27-tfstate-597509597163` مع:
+هينشئ bucket باسم `devops27-tfstate-610699583602` مع:
 - Versioning + SSE
 - Public access blocked
 - منع أي اتصال غير HTTPS
@@ -128,11 +131,12 @@ terraform apply
 |---|---|
 | `terraform validate` للـ bootstrap | ✅ Success |
 | `terraform validate` للـ infra | ✅ Success |
-| `terraform plan` للـ bootstrap | ✅ 7 resources |
-| `terraform plan` للـ infra (local state مؤقت) | ✅ 77 resources |
-| `terraform apply` | ⏸️ متوقف على صلاحيات AWS |
+| `terraform plan` للـ infra (بعد إضافة IRSA + ECR) | ✅ **4 to add / 1 to change / 0 to destroy** — بدون replace |
+| `terraform apply` للبنية الأساسية (VPC/EKS/Jenkins) | ✅ تم |
+| `terraform apply` لـ IRSA + ECR + تعديل SG | ⏸️ مستني موافقة صريحة |
 
-> الـ plan اتجرب على نسخة مؤقتة بـ local state، وما اتعملش أي إنشاء موارد في الحساب.
+> الـ 4 إضافات: IRSA role + policy + attachment + ECR repo جديد (`devops27/flask-task-manager`). الـ 1 change هو تقييد Security Group بتاع Jenkins/SonarQube.
+> راجع `backups/TERRAFORM-REVIEW-REPORT.md` و`backups/IRSA-RBAC-HANDOFF.md` قبل أي apply.
 
 ---
 
@@ -153,7 +157,7 @@ terraform output jenkins_ssm_command
 sudo cat /var/lib/jenkins/secrets/initialAdminPassword
 ```
 
-- الأدوات المثبّتة تلقائيًا: Java 17، Jenkins، Docker، AWS CLI v2، kubectl، Terraform، Trivy، Node.js 22، ArgoCD CLI، SonarQube (`:9000`).
+- الأدوات المثبّتة تلقائيًا: Java 21، Jenkins، Docker، AWS CLI v2، kubectl، Terraform، Trivy، Node.js 22، ArgoCD CLI، SonarQube (`:9000`).
 
 ### Jenkins Tools (من الإعدادات)
 
@@ -161,7 +165,7 @@ sudo cat /var/lib/jenkins/secrets/initialAdminPassword
 
 | Tool | Name | ملاحظات |
 |---|---|---|
-| JDK | `jdk` | `/usr/lib/jvm/java-17-openjdk-amd64` |
+| JDK | `jdk` | `/usr/lib/jvm/java-21-openjdk-amd64` |
 | NodeJS | `nodejs` | Node 22 |
 | SonarQube Scanner | `sonar-scanner` | من Marketplace |
 | Dependency-Check | `DP-Check` | من Marketplace |
@@ -187,6 +191,26 @@ sudo /usr/local/bin/kubeconfig-devops27.sh
 
 الـ Jenkins IAM role مضاف كـ **AmazonEKSClusterAdminPolicy** عن طريق EKS Access Entry،
 فـ `kubectl` و `argocd` هيشتغلوا من غير `aws-auth` ConfigMap.
+
+### Jenkins Kubernetes Agent (IRSA + RBAC)
+
+الـ Kaniko/Trivy/kubectl بيشتغلوا كـ containers داخل Jenkins agent Pod على EKS، فالـ Pod **مش** بيورث صلاحيات الـ Jenkins EC2 instance profile. الحل:
+
+1. `terraform apply` ينشئ IRSA role اسمه `devops27-jenkins-agent` مربوط بـ `system:serviceaccount:jenkins:jenkins`.
+2. `kubectl apply -f infra/manifests/jenkins-agent-irsa-rbac.yaml` يضيف الـ annotation + Role/RoleBinding محدود على namespace `app`.
+3. إعادة إنشاء الـ agent Pods عشان متغيّرات IRSA تتحقن.
+
+التحقق من جوّه Pod جديد:
+
+```bash
+aws sts get-caller-identity                    # assumed-role/devops27-jenkins-agent/...
+aws ecr get-login-password --region us-east-1 >/dev/null && echo "ECR OK"
+kubectl auth can-i patch deployments -n app    # yes
+kubectl auth can-i get secrets -n app          # no
+```
+
+> ⚠️ الـ pod template لازم يكون فيه container فيه AWS CLI، وvolume `/kaniko/.docker` لازم يكون `emptyDir` (مش Secret) عشان ECR token يتكتب.
+> التفاصيل الكاملة وYAML: `backups/IRSA-RBAC-HANDOFF.md`.
 
 ### StorageClass لـ Prometheus/Grafana
 
@@ -232,6 +256,7 @@ terraform destroy   # لو عايز تمسح الـ state نفسه
 
 - **Remote State:** S3 + `use_lockfile = true` (Terraform >= 1.11). الـ DynamoDB lock table أصبح deprecated.
 - **NAT Gateway واحد:** أرخص، لكن لو الـ AZ وقعت الـ private subnets هتتأثر. للـ production استخدم `one_nat_gateway_per_az = true`.
-- **بدون SSH:** الوصول للـ Jenkins عبر AWS Systems Manager Session Manager، والـ Security Group مقفول على `admin_cidr` فقط.
+- **بدون SSH:** الوصول للـ Jenkins عبر AWS Systems Manager Session Manager، والـ Security Group مقفول على `admin_cidr` + `additional_admin_cidrs` فقط (بدون `0.0.0.0/0`).
 - **EKS 1.36:** إصدار مدعوم مع دعم قياسي طويل نسبيًا. غيّره من `terraform.tfvars` لو حبيت.
 - **EBS CSI IRSA:** الـ role بيستخدم الـ OIDC provider الخاص بالـ cluster، وليس صلاحيات الـ node role.
+- **Jenkins Agent IRSA:** صلاحية Push/Pull على الـ ECR repositories `devops27/reddit-clone` و`devops27/flask-task-manager` فقط، والـ RBAC محدود على namespace `app`.
