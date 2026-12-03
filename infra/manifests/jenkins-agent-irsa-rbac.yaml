@@ -1,0 +1,57 @@
+# -----------------------------------------------------------------------------
+# Jenkins Kubernetes agent: IRSA binding + least-privilege RBAC
+#
+# Apply AFTER `terraform apply` creates the IAM role (review plan first):
+#   kubectl apply -f infra/manifests/jenkins-agent-irsa-rbac.yaml
+#
+# Replace the role ARN below with:
+#   terraform -chdir=infra output -raw jenkins_agent_role_arn
+# -----------------------------------------------------------------------------
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: jenkins
+  namespace: jenkins
+  annotations:
+    eks.amazonaws.com/role-arn: "arn:aws:iam::610699583602:role/devops27-jenkins-agent"
+---
+# Lets the agent update the Flask container and follow the rollout.
+# Scope is limited to the `app` namespace only.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: jenkins-deployer
+  namespace: app
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "patch", "update"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: jenkins-deployer
+  namespace: app
+subjects:
+  - kind: ServiceAccount
+    name: jenkins
+    namespace: jenkins
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: jenkins-deployer
