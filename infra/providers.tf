@@ -6,6 +6,11 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
+
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = "~> 2.0"
+    }
   }
 
   # Remote state, created by ../bootstrap.
@@ -28,3 +33,28 @@ provider "aws" {
   }
 }
 
+
+
+# Kubernetes provider for the existing EKS cluster.
+data "aws_eks_cluster" "deployx" {
+  name = var.cluster_name
+}
+
+provider "kubernetes" {
+  host                   = data.aws_eks_cluster.deployx.endpoint
+  cluster_ca_certificate = base64decode(data.aws_eks_cluster.deployx.certificate_authority[0].data)
+
+  exec {
+    api_version = "client.authentication.k8s.io/v1beta1"
+    command     = "aws"
+    args = [
+      "eks", "get-token",
+      "--cluster-name", var.cluster_name,
+      "--region", var.aws_region
+    ]
+
+    env = {
+      AWS_PROFILE = var.aws_profile
+    }
+  }
+}
