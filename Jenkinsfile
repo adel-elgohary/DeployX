@@ -21,6 +21,11 @@ spec:
         - name: docker-config
           mountPath: /docker-config
 
+    - name: kubectl
+      image: bitnami/kubectl:1.36.4
+      command: ["cat"]
+      tty: true
+
     - name: kaniko
       image: gcr.io/kaniko-project/executor:v1.23.2-debug
       command: ["cat"]
@@ -178,6 +183,37 @@ spec:
                           --output json
 
                         echo "ECR image verified."
+                    '''
+                }
+            }
+        }
+
+        stage('Deploy to EKS') {
+            steps {
+                container('kubectl') {
+                    sh '''
+                        set -eu
+
+                        echo "=== Deploying ${IMAGE_TAG} to EKS ==="
+
+                        kubectl version --client
+
+                        kubectl set image deployment/deployx-flask \
+                          flask="${IMAGE_REPO}:${IMAGE_TAG}" \
+                          -n deployx
+
+                        kubectl rollout status deployment/deployx-flask \
+                          -n deployx --timeout=180s
+
+                        DEPLOYED_IMAGE="$(kubectl get deployment deployx-flask \
+                          -n deployx \
+                          -o jsonpath='{.spec.template.spec.containers[?(@.name=="flask")].image}')"
+
+                        test "$DEPLOYED_IMAGE" = "${IMAGE_REPO}:${IMAGE_TAG}"
+
+                        kubectl get deployment deployx-flask -n deployx
+
+                        echo "Deployment verified: ${DEPLOYED_IMAGE}"
                     '''
                 }
             }
