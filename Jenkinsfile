@@ -72,6 +72,12 @@ spec:
         CONTAINER      = 'flask'
     }
 
+    environment {
+        AWS_REGION = 'us-east-1'
+        ECR_REGISTRY = '610699583602.dkr.ecr.us-east-1.amazonaws.com'
+        ECR_REPOSITORY = 'devops27/flask-task-manager'
+    }
+
     stages {
         stage('Checkout') {
             steps {
@@ -207,6 +213,83 @@ spec:
                     kubectl -n "${NAMESPACE}" get pods -l "app=${DEPLOYMENT}" -o wide || true
                     kubectl -n "${NAMESPACE}" describe "deployment/${DEPLOYMENT}" || true
                 '''
+            }
+        }
+
+        stage('ECR Authentication') {
+            steps {
+                container('awscli') {
+                    sh '''
+                        set -eu
+                        set +x
+                        umask 077
+
+                        echo "=== Authenticating with Amazon ECR ==="
+
+                        PASSWORD="$(aws ecr get-login-password \
+                          --region "${AWS_REGION}")"
+
+                        AUTH="$(printf 'AWS:%s' "$PASSWORD" \
+                          | base64 | tr -d '\\n')"
+
+                        mkdir -p /docker-config
+
+                        printf '{"auths":{"%s":{"auth":"%s"}}}\\n' \
+                          "${ECR_REGISTRY}" "$AUTH" \
+                          > /docker-config/config.json
+
+                        chmod 600 /docker-config/config.json
+
+                        unset PASSWORD AUTH
+
+                        echo "ECR authentication configured successfully."
+                    '''
+                }
+            }
+        }
+
+        stage('Push Image to ECR') {
+            steps {
+                container('crane') {
+                    sh '''
+                        set -eu
+
+                        IMAGE_URI="${ECR_REGISTRY}/${ECR_REPOSITORY}:${BUILD_NUMBER}"
+
+                        echo "=== Pushing Image to ECR ==="
+                        echo "Image: ${IMAGE_URI}"
+
+                        test -s /root/.docker/config.json
+                        test -s "${WORKSPACE}/deployx-flask.tar"
+
+                        crane push \
+                          "${WORKSPACE}/deployx-flask.tar" \
+                          "${IMAGE_URI}"
+
+                        echo "=== ECR Push Completed ==="
+                    '''
+                }
+            }
+        }
+
+        stage('Verify ECR Image') {
+            steps {
+                container('awscli') {
+                    sh '''
+                        set -eu
+
+                        echo "=== Verifying Image in ECR ==="
+
+                        aws ecr describe-images \
+                          --repository-name "${ECR_REPOSITORY}" \
+                          --image-ids imageTag="${BUILD_NUMBER}" \
+                          --region "${AWS_REGION}" \
+                          --query 'imageDetails[0].{Tags:imageTags,Digest:imageDigest}' \
+                          --output json
+
+                        echo "ECR image verification completed."
+                    '''
+                }
             }
         }
     }
