@@ -5,6 +5,8 @@
 *.tfstate.*
 *.tfplan
 *.tfplan.*
+/infra/tfplan-*
+.terraform.tfstate.lock.info
 crash.log
 crash.*.log
 override.tf
@@ -23,3 +25,6 @@ terraform.tfvars
 Thumbs.db
 .vscode/
 .idea/
+
+# Local review artifacts (bundles / patches / zips)
+/backups/handoff/
