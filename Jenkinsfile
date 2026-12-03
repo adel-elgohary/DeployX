@@ -42,6 +42,26 @@ pipeline {
             }
         }
 
+        stage('Trivy Security Scan') {
+            steps {
+                container('trivy') {
+                    sh '''
+                        set -eu
+
+                        echo "=== Trivy Vulnerability Scan ==="
+
+                        trivy image \
+                          --input "${WORKSPACE}/deployx-flask.tar" \
+                          --scanners vuln \
+                          --severity HIGH,CRITICAL \
+                          --exit-code 1
+
+                        echo "=== Security Scan Passed ==="
+                    '''
+                }
+            }
+        }
+
         stage('Verify Build Artifact') {
             steps {
                 sh '''
