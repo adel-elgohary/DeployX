@@ -6,7 +6,8 @@
 # so the Pod does NOT inherit the EC2 instance profile. This role is assumed
 # by the `jenkins` ServiceAccount in the `jenkins` namespace through IRSA.
 #
-# Scope: push/pull only to the project's ECR repository.
+# Scope: push/pull only to the project's ECR repositories
+# (devops27/reddit-clone and devops27/flask-task-manager).
 # -----------------------------------------------------------------------------
 data "aws_iam_policy_document" "jenkins_agent_assume" {
   statement {
@@ -66,13 +67,16 @@ data "aws_iam_policy_document" "jenkins_agent_ecr_push" {
       "ecr:ListImages",
     ]
 
-    resources = [aws_ecr_repository.app.arn]
+    resources = [
+      aws_ecr_repository.app.arn,
+      aws_ecr_repository.flask_task_manager.arn,
+    ]
   }
 }
 
 resource "aws_iam_policy" "jenkins_agent_ecr_push" {
   name        = "${var.project_name}-jenkins-agent-ecr-push"
-  description = "Push/pull access to the ${aws_ecr_repository.app.name} ECR repository only."
+  description = "Push/pull access to the ${aws_ecr_repository.app.name} and ${aws_ecr_repository.flask_task_manager.name} ECR repositories only."
   policy      = data.aws_iam_policy_document.jenkins_agent_ecr_push.json
 }
 

@@ -259,4 +259,4 @@ terraform destroy   # لو عايز تمسح الـ state نفسه
 - **بدون SSH:** الوصول للـ Jenkins عبر AWS Systems Manager Session Manager، والـ Security Group مقفول على `admin_cidr` + `additional_admin_cidrs` فقط (بدون `0.0.0.0/0`).
 - **EKS 1.36:** إصدار مدعوم مع دعم قياسي طويل نسبيًا. غيّره من `terraform.tfvars` لو حبيت.
 - **EBS CSI IRSA:** الـ role بيستخدم الـ OIDC provider الخاص بالـ cluster، وليس صلاحيات الـ node role.
-- **Jenkins Agent IRSA:** صلاحية Push/Pull على ECR repository واحد فقط (`devops27/reddit-clone`)، والـ RBAC محدود على namespace `app`.
+- **Jenkins Agent IRSA:** صلاحية Push/Pull على الـ ECR repositories `devops27/reddit-clone` و`devops27/flask-task-manager` فقط، والـ RBAC محدود على namespace `app`.

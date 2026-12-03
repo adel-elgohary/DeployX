@@ -33,8 +33,8 @@
 - **عدد الصور = 0** (`imageDetails: []`) — لسه مفيش أي push حصل.
 - مفيش repository policy (same-account access فقط، وده كافي).
 
-> **repo تاني (planned):** `devops27/flask-task-manager` اتضاف في `infra/ecr.tf` ولسه محتاج `terraform apply`.
-> الـ IRSA role الحالي مصمم على `devops27/reddit-clone` **فقط**، فلو نفس الـ Jenkins agent هيبني الصورة دي كمان لازم نوسّع الـ policy (تغيير Terraform منفصل).
+> **repo تاني:** `devops27/flask-task-manager` اتضاف في `infra/ecr.tf` كـ repository مستقل ولسه محتاج `terraform apply`.
+> الـ IRSA policy اتوسّعت تشمل الـ repositoryين (`reddit-clone` + `flask-task-manager`)، فنجاح الـ `terraform apply` للـ IRSA مربوط بإنشاء الـ ECR repo التاني كمان (dependency).
 
 ---
 
@@ -79,7 +79,7 @@
 - الـ Pod **مش** بيورث الـ Jenkins EC2 instance profile، والـ node role عنده ECR **ReadOnly** فقط → لازم **IRSA**.
 - تم تجهيز (بدون apply):
   - IRSA role: `devops27-jenkins-agent` مربوط بـ `system:serviceaccount:jenkins:jenkins`.
-  - صلاحية Push/Pull على `devops27/reddit-clone` فقط.
+  - صلاحية Push/Pull على `devops27/reddit-clone` و`devops27/flask-task-manager` فقط.
   - RBAC least-privilege: `kubectl set image` + `rollout status/undo` + pods/logs في namespace `app` فقط.
 - التفاصيل الكاملة والـ plan: `backups\IRSA-RBAC-HANDOFF.md`.
 - **مهم:** بعد إضافة الـ IRSA annotation لازم تت recreate الـ agent pods عشان env vars تتحقن.

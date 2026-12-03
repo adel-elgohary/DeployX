@@ -28,6 +28,8 @@
 > **تحديث 2026-12-03 (ECR):** اتضاف ECR repository جديد `devops27/flask-task-manager` في `infra\ecr.tf` من غير أي تعديل على `aws_ecr_repository.app`:
 > `tfplan-ecr-review` = **1 to add / 0 change / 0 destroy**. الخطة الكاملة بقت **4 to add / 1 change / 0 destroy**.
 > الـ repo الجديد **لسه مش موجود على AWS** ومحتاج apply بعد الموافقة.
+>
+> **تحديث 2026-12-03 (IRSA scope):** الـ IRSA policy `devops27-jenkins-agent-ecr-push` اتوسّعت تشمل الـ repositoryين (`reddit-clone` + `flask-task-manager`) مع **الاحتفاظ بنفس الـ actions وصلاحيات `reddit-clone`** بدون حذف أو تقليل. الـ policy لسه **create** (مش موجودة على AWS)، فمفيش update/replace على مورد موجود. `tfplan-irsa-only-review` بقى **4 to add** لأن الـ policy بتعتمد على ARN بتاع الـ ECR repo الجديد.
 
 ---
 
@@ -78,7 +80,7 @@
 | **VPC (module.vpc)** | VPC `vpc-0a15d27526baa3e24`، 3 public + 3 private subnets، IGW، NAT Gateway + EIP، Route Tables + Associations، Default SG/NACL/RT |
 | **EKS (module.eks)** | Cluster `devops27-eks`، Node Group `devops27-ng-0e8ca0b31595adafcdb29c7a10`، Launch Template، Cluster/Node SGs + rules، OIDC Provider، KMS Key + Alias، CloudWatch Log Group، Access Entries + Policy Associations، Addons (`vpc-cni`, `coredns`, `kube-proxy`)، IAM Roles/Attachments |
 | **EBS CSI** | Addon `aws-ebs-csi-driver`، IAM Role `devops27-ebs-csi` + Attachment |
-| **ECR** | `devops27/reddit-clone` + Lifecycle Policy |
+| **ECR** | `devops27/reddit-clone` + Lifecycle Policy، و`devops27/flask-task-manager` (جديد، بدون lifecycle) |
 | **Jenkins** | EC2 `i-0ec83143079d35296`، EIP `44.218.200.38` + Association، SG `sg-09062da6820e65fae`، IAM Role/Profile/Policies، SG rule للـ EKS 443 |
 
 ### 3.2 موارد موجودة على AWS وليست في الـ State — **لا تُستورد**

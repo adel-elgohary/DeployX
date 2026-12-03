@@ -11,14 +11,14 @@
 
 Kaniko / Trivy / kubectl بيشتغلوا كـ Containers داخل Jenkins Agent Pod على EKS، فالـ Pod مش بيورث الـ IAM role بتاع الـ Jenkins EC2. الحل:
 
-1. **IRSA role** جديد اسمه `devops27-jenkins-agent` مربوط بالـ ServiceAccount `jenkins` في namespace `jenkins`، وبصلاحية **Push/Pull على ECR repository `devops27/reddit-clone` فقط**.
+1. **IRSA role** جديد اسمه `devops27-jenkins-agent` مربوط بالـ ServiceAccount `jenkins` في namespace `jenkins`، وبصلاحية **Push/Pull على الـ ECR repositories `devops27/reddit-clone` و`devops27/flask-task-manager` فقط**.
 2. **RBAC least-privilege** للـ ServiceAccount نفسه: يحدّث الـ Deployment `webapp` في namespace `app` ويتابع الـ rollout، من غير وصول لـ Secrets أو Delete/Create.
 
 ### الـ Plan
 
 | الخطة | النتيجة |
 |---|---|
-| `tfplan-irsa-only-review` (IRSA فقط، targeted) | **3 to add, 0 to change, 0 to destroy** |
+| `tfplan-irsa-only-review` (IRSA + الـ ECR repo اللي الـ policy بتعتمد عليه، targeted) | **4 to add, 0 to change, 0 to destroy** |
 | `tfplan-ecr-review` (الـ ECR repo الجديد فقط، targeted) | **1 to add, 0 to change, 0 to destroy** |
 | `tfplan-irsa-review` (الكامل: IRSA + SG + ECR) | **4 to add, 1 to change, 0 to destroy** |
 
@@ -95,13 +95,16 @@ Kaniko / Trivy / kubectl بيشتغلوا كـ Containers داخل Jenkins Agent
         "ecr:DescribeRepositories",
         "ecr:ListImages"
       ],
-      "Resource": "arn:aws:ecr:us-east-1:610699583602:repository/devops27/reddit-clone"
+      "Resource": [
+        "arn:aws:ecr:us-east-1:610699583602:repository/devops27/reddit-clone",
+        "arn:aws:ecr:us-east-1:610699583602:repository/devops27/flask-task-manager"
+      ]
     }
   ]
 }
 ```
 
-> `ecr:GetAuthorizationToken` لازم يكون `Resource: "*"` لأن AWS ما بتدعمش تخصيصه لـ repository معين. لكنه مجرد token؛ الصلاحيات الفعلية على الـ repo محددة في الـ statement التانية. مفيش أي وصول لـ ECR repositories تانية.
+> `ecr:GetAuthorizationToken` لازم يكون `Resource: "*"` لأن AWS ما بتدعمش تخصيصه لـ repository معين. لكنه مجرد token؛ الصلاحيات الفعلية محددة في الـ statement التانية، وهي محصورة على الـ repositoryين دول بس. مفيش أي وصول لـ ECR repositories تانية.
 
 ---
 
@@ -371,12 +374,13 @@ curl -fsS "http://${ELB}/health"
 | `infra\irsa-jenkins-agent.tf` | IAM role + trust policy + ECR policy + attachment |
 | `infra\manifests\jenkins-agent-irsa-rbac.yaml` | SA annotation + least-privilege Role + RoleBinding |
 | `infra\ecr.tf` | ECR repos: `devops27/reddit-clone` + `devops27/flask-task-manager` |
-| `infra\tfplan-irsa-only-review` | Plan binary (محلي، gitignored) — 3 add, 0 change, 0 destroy |
+| `infra\tfplan-irsa-only-review` | Plan binary (محلي، gitignored) — 4 add (IRSA + ECR dependency), 0 change, 0 destroy |
 | `backups\plan-irsa-only.txt` | `terraform show` للخطة (IRSA فقط) |
 | `infra\tfplan-ecr-review` | Plan binary (محلي، gitignored) — 1 add, 0 change, 0 destroy |
 | `backups\plan-ecr.txt` | `terraform show` لخطة الـ ECR repo الجديد |
 | `infra\tfplan-irsa-review` | Plan binary (محلي، gitignored) — 4 add, 1 change (SG), 0 destroy |
 | `backups\plan-irsa-full.txt` | `terraform show` للخطة الكاملة (IRSA + SG + ECR) |
 
-> الخطط أُعيد توليدها في **2026-12-03 14:04:14** بعد إضافة الـ ECR repo التاني.
+> الخطط أُعيد توليدها في **2026-12-03 14:09:22** بعد توسيع الـ IRSA policy لتشمل الـ repositoryين.
 > ملفات الـ plan الـ binary **مش مرفوعة على Git** (متعمّد) — المرفوع هو نص `terraform show` فقط.
+> `tfplan-irsa-only-review` بقى بيضم الـ ECR repo (`flask_task_manager`) تلقائيًا كـ dependency لأن الـ policy بتشاور على ARN بتاعه.

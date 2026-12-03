@@ -3,8 +3,48 @@ Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
   + create
   ~ update in-place
+ <= read (data resources)
 
 Terraform will perform the following actions:
+
+  # data.aws_iam_policy_document.jenkins_agent_ecr_push will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "jenkins_agent_ecr_push" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "ecr:GetAuthorizationToken",
+            ]
+          + effect    = "Allow"
+          + resources = [
+              + "*",
+            ]
+          + sid       = "EcrGetAuthorizationToken"
+        }
+      + statement {
+          + actions   = [
+              + "ecr:BatchCheckLayerAvailability",
+              + "ecr:BatchGetImage",
+              + "ecr:CompleteLayerUpload",
+              + "ecr:DescribeImages",
+              + "ecr:DescribeRepositories",
+              + "ecr:GetDownloadUrlForLayer",
+              + "ecr:InitiateLayerUpload",
+              + "ecr:ListImages",
+              + "ecr:PutImage",
+              + "ecr:UploadLayerPart",
+            ]
+          + effect    = "Allow"
+          + resources = [
+              + "arn:aws:ecr:us-east-1:610699583602:repository/devops27/reddit-clone",
+              + (known after apply),
+            ]
+          + sid       = "EcrRepositoryPushPull"
+        }
+    }
 
   # aws_ecr_repository.flask_task_manager will be created
   + resource "aws_ecr_repository" "flask_task_manager" {
@@ -41,41 +81,12 @@ Terraform will perform the following actions:
   + resource "aws_iam_policy" "jenkins_agent_ecr_push" {
       + arn              = (known after apply)
       + attachment_count = (known after apply)
-      + description      = "Push/pull access to the devops27/reddit-clone ECR repository only."
+      + description      = "Push/pull access to the devops27/reddit-clone and devops27/flask-task-manager ECR repositories only."
       + id               = (known after apply)
       + name             = "devops27-jenkins-agent-ecr-push"
       + name_prefix      = (known after apply)
       + path             = "/"
-      + policy           = jsonencode(
-            {
-              + Statement = [
-                  + {
-                      + Action   = "ecr:GetAuthorizationToken"
-                      + Effect   = "Allow"
-                      + Resource = "*"
-                      + Sid      = "EcrGetAuthorizationToken"
-                    },
-                  + {
-                      + Action   = [
-                          + "ecr:UploadLayerPart",
-                          + "ecr:PutImage",
-                          + "ecr:ListImages",
-                          + "ecr:InitiateLayerUpload",
-                          + "ecr:GetDownloadUrlForLayer",
-                          + "ecr:DescribeRepositories",
-                          + "ecr:DescribeImages",
-                          + "ecr:CompleteLayerUpload",
-                          + "ecr:BatchGetImage",
-                          + "ecr:BatchCheckLayerAvailability",
-                        ]
-                      + Effect   = "Allow"
-                      + Resource = "arn:aws:ecr:us-east-1:610699583602:repository/devops27/reddit-clone"
-                      + Sid      = "EcrRepositoryPushPull"
-                    },
-                ]
-              + Version   = "2012-10-17"
-            }
-        )
+      + policy           = (known after apply)
       + policy_id        = (known after apply)
       + tags_all         = {
           + "Component"   = "infra"
