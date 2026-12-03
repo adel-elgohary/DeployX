@@ -31,6 +31,7 @@
 │   ├── vpc.tf
 │   ├── eks.tf
 │   ├── addons.tf              # EBS CSI + IRSA
+│   ├── ecr.tf                 # ECR repos (reddit-clone + flask-task-manager)
 │   ├── irsa-jenkins-agent.tf  # IRSA role للـ Jenkins Kubernetes agent (ECR push)
 │   ├── jenkins.tf
 │   ├── outputs.tf
@@ -130,11 +131,11 @@ terraform apply
 |---|---|
 | `terraform validate` للـ bootstrap | ✅ Success |
 | `terraform validate` للـ infra | ✅ Success |
-| `terraform plan` للـ infra (بعد إضافة IRSA) | ✅ **3 to add / 1 to change / 0 to destroy** — بدون replace |
+| `terraform plan` للـ infra (بعد إضافة IRSA + ECR) | ✅ **4 to add / 1 to change / 0 to destroy** — بدون replace |
 | `terraform apply` للبنية الأساسية (VPC/EKS/Jenkins) | ✅ تم |
-| `terraform apply` لـ IRSA + تعديل SG | ⏸️ مستني موافقة صريحة |
+| `terraform apply` لـ IRSA + ECR + تعديل SG | ⏸️ مستني موافقة صريحة |
 
-> الـ 3 إضافات هي IRSA role + policy + attachment. الـ 1 change هو تقييد Security Group بتاع Jenkins/SonarQube.
+> الـ 4 إضافات: IRSA role + policy + attachment + ECR repo جديد (`devops27/flask-task-manager`). الـ 1 change هو تقييد Security Group بتاع Jenkins/SonarQube.
 > راجع `backups/TERRAFORM-REVIEW-REPORT.md` و`backups/IRSA-RBAC-HANDOFF.md` قبل أي apply.
 
 ---
