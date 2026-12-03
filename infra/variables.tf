@@ -11,9 +11,9 @@ variable "aws_region" {
 }
 
 variable "aws_profile" {
-  description = "AWS CLI profile used by the AWS provider."
+  description = "AWS CLI profile used by the AWS provider. Keep it identical to the identity that owns the remote state."
   type        = string
-  default     = "terraform.test"
+  default     = "default"
 }
 
 # -----------------------------------------------------------------------------
@@ -106,6 +106,12 @@ variable "jenkins_volume_size" {
 variable "admin_cidr" {
   description = "Your public IP in CIDR form (e.g. 203.0.113.10/32) allowed to reach Jenkins and SonarQube."
   type        = string
+}
+
+variable "additional_admin_cidrs" {
+  description = "Extra public CIDRs (e.g. team members' IPs) allowed to reach Jenkins and SonarQube. Never use 0.0.0.0/0."
+  type        = list(string)
+  default     = []
 }
 
 variable "tags" {

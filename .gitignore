@@ -1,10 +1,11 @@
 # Terraform
 .terraform/
-.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
 *.tfplan
 *.tfplan.*
+/infra/tfplan-*
+.terraform.tfstate.lock.info
 crash.log
 crash.*.log
 override.tf
@@ -23,3 +24,23 @@ terraform.tfvars
 Thumbs.db
 .vscode/
 .idea/
+
+# Python / application build artifacts
+__pycache__/
+*.py[cod]
+.venv/
+deployx-flask.tar
+*.tar
+
+# Local Kubernetes / environment files
+kubeconfig
+*.kubeconfig
+.env
+.env.*
+
+# Local review artifacts (bundles / patches / zips)
+/backups/handoff/
+
+# Local Terraform review artifacts
+/backups/plan-*.txt
+/backups/state-list.txt

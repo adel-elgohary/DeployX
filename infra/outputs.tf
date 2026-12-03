@@ -42,12 +42,12 @@ output "ebs_csi_role_arn" {
 # ECR / Jenkins hand-off
 # -----------------------------------------------------------------------------
 output "ecr_repository_name" {
-  description = "ECR repository name."
+  description = "ECR repository name for the Reddit Clone image."
   value       = aws_ecr_repository.app.name
 }
 
 output "ecr_repository_url" {
-  description = "Full ECR repository URL used by docker build/push."
+  description = "Full ECR repository URL for the Reddit Clone image."
   value       = aws_ecr_repository.app.repository_url
 }
 
@@ -56,21 +56,56 @@ output "ecr_registry" {
   value       = split("/", aws_ecr_repository.app.repository_url)[0]
 }
 
+output "flask_task_manager_repository_name" {
+  description = "ECR repository name for the DeployX Flask image."
+  value       = aws_ecr_repository.flask_task_manager.name
+}
+
+output "flask_task_manager_repository_url" {
+  description = "Full ECR repository URL used by Kaniko/crane to push the DeployX Flask image."
+  value       = aws_ecr_repository.flask_task_manager.repository_url
+}
+
+output "deployx_namespace" {
+  description = "Kubernetes namespace that hosts the DeployX Flask application."
+  value       = "deployx"
+}
+
+output "deployx_deployment" {
+  description = "Kubernetes Deployment updated by the Jenkins pipeline."
+  value       = "deployx-flask"
+}
+
 output "jenkins_role_arn" {
   description = "IAM role attached to the Jenkins EC2 instance profile."
   value       = aws_iam_role.jenkins.arn
 }
 
+output "jenkins_agent_role_arn" {
+  description = "IRSA role used by the Jenkins Kubernetes agent ServiceAccount."
+  value       = aws_iam_role.jenkins_agent.arn
+}
+
+output "jenkins_agent_service_account_annotation" {
+  description = "Command to bind the IRSA role to the jenkins ServiceAccount."
+  value       = "kubectl -n jenkins annotate serviceaccount jenkins eks.amazonaws.com/role-arn=${aws_iam_role.jenkins_agent.arn} --overwrite"
+}
+
 output "jenkins_env" {
   description = "Values the Jenkins pipeline needs (read with: terraform output -json jenkins_env)."
   value = {
-    AWS_REGION           = var.aws_region
-    AWS_ACCOUNT_ID       = data.aws_caller_identity.current.account_id
-    ECR_REGISTRY         = split("/", aws_ecr_repository.app.repository_url)[0]
-    ECR_REPOSITORY       = aws_ecr_repository.app.name
-    ECR_REPOSITORY_URL   = aws_ecr_repository.app.repository_url
-    EKS_CLUSTER_NAME     = module.eks.cluster_name
-    EKS_CLUSTER_ENDPOINT = module.eks.cluster_endpoint
+    AWS_REGION                 = var.aws_region
+    AWS_ACCOUNT_ID             = data.aws_caller_identity.current.account_id
+    ECR_REGISTRY               = split("/", aws_ecr_repository.app.repository_url)[0]
+    ECR_REPOSITORY             = aws_ecr_repository.app.name
+    ECR_REPOSITORY_URL         = aws_ecr_repository.app.repository_url
+    DEPLOYX_ECR_REPOSITORY     = aws_ecr_repository.flask_task_manager.name
+    DEPLOYX_ECR_REPOSITORY_URL = aws_ecr_repository.flask_task_manager.repository_url
+    DEPLOYX_NAMESPACE          = "deployx"
+    DEPLOYX_DEPLOYMENT         = "deployx-flask"
+    DEPLOYX_CONTAINER          = "flask"
+    EKS_CLUSTER_NAME           = module.eks.cluster_name
+    EKS_CLUSTER_ENDPOINT       = module.eks.cluster_endpoint
   }
 }
 

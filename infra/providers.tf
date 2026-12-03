@@ -28,3 +28,8 @@ provider "aws" {
   }
 }
 
+
+
+# Kubernetes workloads (namespace, Deployment, Service, RBAC) are applied from
+# the k8s/ directory with `kubectl apply -k k8s/`. Terraform intentionally only
+# manages AWS infrastructure; it does not own or import Kubernetes objects.

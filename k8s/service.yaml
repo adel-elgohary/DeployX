@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: deployx-flask
+  namespace: deployx
+  labels:
+    app: deployx-flask
+    app.kubernetes.io/name: deployx-flask
+    app.kubernetes.io/part-of: deployx
+spec:
+  type: ClusterIP
+  selector:
+    app: deployx-flask
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
