@@ -96,7 +96,7 @@ cp infra/terraform.tfvars.example infra/terraform.tfvars
 الـ region في `~/.aws/config` كان فيه خطأ (`us-east-1a`) وتم تصحيحه إلى `us-east-1`.
 
 ```bash
-aws sts get-caller-identity --profile terraform.test
+aws sts get-caller-identity --profile tf-admin-exec
 ```
 
 ### ج) إنشاء S3 bucket للـ State
