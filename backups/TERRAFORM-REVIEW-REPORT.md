@@ -13,7 +13,7 @@
 | البند | النتيجة |
 |---|---|
 | الموارد المدارة في State | **80 resource + 20 data source = 100 entry** |
-| `Plan: add` | **0** |
+| `Plan: add` | **4** (3 IRSA + 1 ECR repo جديد) — الخطة الحالية |
 | `Plan: change` | **1** (تعديل in-place على Security Group بتاع Jenkins) |
 | `Plan: destroy` | **0** |
 | `Replace` / `forces replacement` | **لا يوجد** |
@@ -22,8 +22,12 @@
 > **تحديث 2026-12-03 (بعد قرار المستخدم):** الـ 1 change بقى **مقصود**: إزالة قاعدة `0.0.0.0/0` من منفذ 8080 وإضافة IP المراجعة الحالي `156.199.32.139/32`. تم تعديل الـ config وإعادة توليد الـ plan — **بدون apply**. تفاصيله في القسم 5.
 
 > **تحديث 2026-12-03 (IRSA):** تم تجهيز IRSA للـ Jenkins Kubernetes agent + RBAC least-privilege في خطة منفصلة:
-> `tfplan-irsa-only-review` = **3 to add / 0 change / 0 destroy**، و`tfplan-irsa-review` = **3 to add / 1 SG change / 0 destroy**.
+> `tfplan-irsa-only-review` = **3 to add / 0 change / 0 destroy**، و`tfplan-irsa-review` = **4 to add / 1 SG change / 0 destroy**.
 > التفاصيل: `backups\IRSA-RBAC-HANDOFF.md`.
+
+> **تحديث 2026-12-03 (ECR):** اتضاف ECR repository جديد `devops27/flask-task-manager` في `infra\ecr.tf` من غير أي تعديل على `aws_ecr_repository.app`:
+> `tfplan-ecr-review` = **1 to add / 0 change / 0 destroy**. الخطة الكاملة بقت **4 to add / 1 change / 0 destroy**.
+> الـ repo الجديد **لسه مش موجود على AWS** ومحتاج apply بعد الموافقة.
 
 ---
 
@@ -162,7 +166,7 @@ Terraform will perform the following actions:
 Plan: 0 to add, 1 to change, 0 to destroy.
 ```
 
-> الـ plan الكامل بدون اختصار: `backups\plan-irsa-full.txt` (النسخة الحالية تشمل إضافة IRSA + تعديل الـ SG). شكل الـ diff بيعرض حذف/إضافة الـ ingress block كوحدة، لكن **المحصلة الصافية**: إزالة `0.0.0.0/0` فقط + إضافة `156.199.32.139/32`، مع الاحتفاظ بـ `156.198.215.89/32` و`156.199.20.14/32`.
+> الـ excerpt ده **تاريخي لتغيير الـ SG لوحده** (قبل IRSA وقبل ECR). الخطة الكاملة الحالية في `backups\plan-irsa-full.txt` = **4 to add / 1 to change / 0 to destroy**. شكل الـ diff بيعرض حذف/إضافة الـ ingress block كوحدة، لكن **المحصلة الصافية**: إزالة `0.0.0.0/0` فقط + إضافة `156.199.32.139/32`، مع الاحتفاظ بـ `156.198.215.89/32` و`156.199.20.14/32`.
 
 - البحث في ملف الـ plan عن `destroy | replace | forces replacement` → **النتيجة الوحيدة هي سطر الإجمالي `0 to destroy`**. لا يوجد أي Replace.
 - **مفيش أي تغيير على EKS / VPC / EC2 / ECR / IAM / EIP.** التغيير الوحيد هو الـ SG.
@@ -226,11 +230,13 @@ IP الجهاز اتغيّر أثناء المراجعة من `156.198.215.89` �
 
 | الملف | المحتوى |
 |---|---|
-| `infra\tfplan-review` | الـ plan binary القديم (تعديل SG فقط — قبل إضافة IRSA) — محلي/gitignored |
+| `infra\tfplan-review` | الـ plan binary القديم (تعديل SG فقط — قبل إضافة IRSA/ECR) — محلي/gitignored |
 | `infra\tfplan-irsa-only-review` | Plan binary — IRSA فقط (3 add / 0 change / 0 destroy) — محلي/gitignored |
-| `infra\tfplan-irsa-review` | Plan binary — IRSA + SG (3 add / 1 change / 0 destroy) — محلي/gitignored |
+| `infra\tfplan-ecr-review` | Plan binary — ECR repo الجديد فقط (1 add / 0 change / 0 destroy) — محلي/gitignored |
+| `infra\tfplan-irsa-review` | Plan binary — IRSA + SG + ECR (4 add / 1 change / 0 destroy) — محلي/gitignored |
 | `backups\plan-irsa-only.txt` | `terraform show` للـ IRSA فقط |
-| `backups\plan-irsa-full.txt` | `terraform show` للخطة الكاملة (IRSA + SG) |
+| `backups\plan-ecr.txt` | `terraform show` لخطة الـ ECR repo الجديد |
+| `backups\plan-irsa-full.txt` | `terraform show` للخطة الكاملة (IRSA + SG + ECR) |
 | `backups\state-list.txt` | قائمة الـ 100 entry |
 | `backups\infra-terraform.tfstate.20261203-131253` | نسخة الـ state (مطابقة لـ S3) |
 | `backups\bootstrap-terraform.tfstate.20261203-131253` | نسخة bootstrap state |
@@ -245,7 +251,7 @@ terraform state list
 terraform plan -no-color -input=false -lock=false
 ```
 
-لإعادة إنشاء الخطتين بعد أي تعديل على الـ config:
+لإعادة إنشاء الخطط الثلاث بعد أي تعديل على الـ config:
 
 ```powershell
 # IRSA فقط (targeted)
@@ -255,10 +261,16 @@ terraform plan -no-color -input=false -lock=false `
   -target="aws_iam_role_policy_attachment.jenkins_agent_ecr_push" `
   -out=tfplan-irsa-only-review
 
+# ECR repo الجديد فقط (targeted)
+terraform plan -no-color -input=false -lock=false `
+  -target="aws_ecr_repository.flask_task_manager" `
+  -out=tfplan-ecr-review
+
 # الخطة الكاملة
 terraform plan -no-color -input=false -lock=false -out=tfplan-irsa-review
 
 # نص للقراءة
 terraform show -no-color tfplan-irsa-only-review | Set-Content ..\backups\plan-irsa-only.txt
+terraform show -no-color tfplan-ecr-review       | Set-Content ..\backups\plan-ecr.txt
 terraform show -no-color tfplan-irsa-review      | Set-Content ..\backups\plan-irsa-full.txt
 ```

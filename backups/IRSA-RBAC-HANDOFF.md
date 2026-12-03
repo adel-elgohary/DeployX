@@ -19,19 +19,23 @@ Kaniko / Trivy / kubectl بيشتغلوا كـ Containers داخل Jenkins Agent
 | الخطة | النتيجة |
 |---|---|
 | `tfplan-irsa-only-review` (IRSA فقط، targeted) | **3 to add, 0 to change, 0 to destroy** |
-| `tfplan-irsa-review` (الكامل، شامل تعديل SG السابق) | **3 to add, 1 to change, 0 to destroy** |
+| `tfplan-ecr-review` (الـ ECR repo الجديد فقط، targeted) | **1 to add, 0 to change, 0 to destroy** |
+| `tfplan-irsa-review` (الكامل: IRSA + SG + ECR) | **4 to add, 1 to change, 0 to destroy** |
 
-- **لا يوجد Replace ولا Destroy** في أي من الخطتين.
-- الـ 3 إضافات: `aws_iam_role.jenkins_agent`, `aws_iam_policy.jenkins_agent_ecr_push`, `aws_iam_role_policy_attachment.jenkins_agent_ecr_push`.
+- **لا يوجد Replace ولا Destroy** في أي من الخطط.
+- الـ 4 إضافات: `aws_iam_role.jenkins_agent`, `aws_iam_policy.jenkins_agent_ecr_push`, `aws_iam_role_policy_attachment.jenkins_agent_ecr_push`, و`aws_ecr_repository.flask_task_manager`.
 - الـ 1 change في الخطة الكاملة هو تعديل الـ Security Group اللي وافقت عليه قبل كده (إزالة `0.0.0.0/0`).
 
 الملفات:
 - `infra\irsa-jenkins-agent.tf`
 - `infra\manifests\jenkins-agent-irsa-rbac.yaml`
+- `infra\ecr.tf` (فيه دلوقتي repo تاني: `devops27/flask-task-manager`)
 - `infra\tfplan-irsa-only-review` (binary — محلي، غير مرفوع) / `backups\plan-irsa-only.txt`
+- `infra\tfplan-ecr-review` (binary — محلي، غير مرفوع) / `backups\plan-ecr.txt`
 - `infra\tfplan-irsa-review` (binary — محلي، غير مرفوع) / `backups\plan-irsa-full.txt`
 
 > ⚠️ `infra\tfplan-review` القديم كان **SG فقط** (قبل إضافة IRSA). بعد إضافة IRSA استخدم `tfplan-irsa-only-review` أو `tfplan-irsa-review`.
+> الخطة الكاملة `tfplan-irsa-review` **بقت 4 adds** بعد إضافة الـ ECR repo التاني.
 
 ---
 
@@ -366,10 +370,13 @@ curl -fsS "http://${ELB}/health"
 |---|---|
 | `infra\irsa-jenkins-agent.tf` | IAM role + trust policy + ECR policy + attachment |
 | `infra\manifests\jenkins-agent-irsa-rbac.yaml` | SA annotation + least-privilege Role + RoleBinding |
+| `infra\ecr.tf` | ECR repos: `devops27/reddit-clone` + `devops27/flask-task-manager` |
 | `infra\tfplan-irsa-only-review` | Plan binary (محلي، gitignored) — 3 add, 0 change, 0 destroy |
 | `backups\plan-irsa-only.txt` | `terraform show` للخطة (IRSA فقط) |
-| `infra\tfplan-irsa-review` | Plan binary (محلي، gitignored) — 3 add, 1 change (SG), 0 destroy |
-| `backups\plan-irsa-full.txt` | `terraform show` للخطة الكاملة |
+| `infra\tfplan-ecr-review` | Plan binary (محلي، gitignored) — 1 add, 0 change, 0 destroy |
+| `backups\plan-ecr.txt` | `terraform show` لخطة الـ ECR repo الجديد |
+| `infra\tfplan-irsa-review` | Plan binary (محلي، gitignored) — 4 add, 1 change (SG), 0 destroy |
+| `backups\plan-irsa-full.txt` | `terraform show` للخطة الكاملة (IRSA + SG + ECR) |
 
-> الخطتان أُعيد توليدهما في **2026-12-03 13:39:58** بعد آخر تعديل على الـ config.
+> الخطط أُعيد توليدها في **2026-12-03 14:04:14** بعد إضافة الـ ECR repo التاني.
 > ملفات الـ plan الـ binary **مش مرفوعة على Git** (متعمّد) — المرفوع هو نص `terraform show` فقط.

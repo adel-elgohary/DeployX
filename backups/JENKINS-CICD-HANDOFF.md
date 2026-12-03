@@ -33,6 +33,9 @@
 - **عدد الصور = 0** (`imageDetails: []`) — لسه مفيش أي push حصل.
 - مفيش repository policy (same-account access فقط، وده كافي).
 
+> **repo تاني (planned):** `devops27/flask-task-manager` اتضاف في `infra/ecr.tf` ولسه محتاج `terraform apply`.
+> الـ IRSA role الحالي مصمم على `devops27/reddit-clone` **فقط**، فلو نفس الـ Jenkins agent هيبني الصورة دي كمان لازم نوسّع الـ policy (تغيير Terraform منفصل).
+
 ---
 
 ## 2) هل الـ EKS جاهز؟
