@@ -40,3 +40,7 @@ kubeconfig
 
 # Local review artifacts (bundles / patches / zips)
 /backups/handoff/
+
+# Local Terraform review artifacts
+/backups/plan-*.txt
+/backups/state-list.txt
