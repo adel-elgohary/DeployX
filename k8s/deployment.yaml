@@ -47,6 +47,8 @@ spec:
               value: "1"
             - name: PYTHONUNBUFFERED
               value: "1"
+            - name: APPLICATION_BASE_PATH
+              value: "/app"
           readinessProbe:
             httpGet:
               path: /health
