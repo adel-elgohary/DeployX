@@ -1,0 +1,20 @@
+{% extends "forum/base.html" %}
+{% block title %}r/{{ community.name }}{% endblock %}
+{% block content %}
+<div class="banner card">
+  <div><h1>r/{{ community.name }}</h1>
+  <p>{{ community.description }}</p>
+  <span class="meta">{{ member_count }} member{{ member_count|pluralize }} &middot; created by u/{{ community.creator.username }}</span></div>
+  <div class="actions">
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'community_join' community.name %}">{% csrf_token %}
+      <button class="btn {% if joined %}ghost{% endif %}">{% if joined %}Joined &#10003;{% else %}Join{% endif %}</button></form>
+    <a class="btn" href="{% url 'post_create' %}?community={{ community.name }}">+ Post</a>
+    {% endif %}
+  </div>
+</div>
+<div class="layout"><section>
+  {% include "forum/_sortbar.html" %}
+  {% include "forum/_feed.html" %}
+</section>{% include "forum/_sidebar.html" %}</div>
+{% endblock %}

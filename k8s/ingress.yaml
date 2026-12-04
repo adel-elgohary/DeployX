@@ -1,0 +1,34 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: readit
+  namespace: deployx
+  labels:
+    app: readit
+    app.kubernetes.io/name: readit
+    app.kubernetes.io/part-of: deployx
+  annotations:
+    # Shared internet-facing ALB used by the app and the monitoring stack.
+    # Monitoring ingresses use group.order 0 (default), so /grafana and
+    # /prometheus keep priority over this catch-all "/" route.
+    alb.ingress.kubernetes.io/group.name: devops27-shared-public
+    alb.ingress.kubernetes.io/group.order: "10"
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]'
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz/
+    alb.ingress.kubernetes.io/healthcheck-protocol: HTTP
+    alb.ingress.kubernetes.io/success-codes: "200"
+    alb.ingress.kubernetes.io/inbound-cidrs: 0.0.0.0/0
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: readit
+                port:
+                  number: 80

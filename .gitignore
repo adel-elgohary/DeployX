@@ -29,8 +29,17 @@ Thumbs.db
 __pycache__/
 *.py[cod]
 .venv/
+venv/
 deployx-flask.tar
+readit.tar
 *.tar
+
+# Django local state / generated static files
+/app/db.sqlite3
+/app/db.sqlite3-*
+/app/staticfiles/
+.pytest_cache/
+.mypy_cache/
 
 # Local Kubernetes / environment files
 kubeconfig

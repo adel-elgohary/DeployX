@@ -106,12 +106,24 @@ variable "jenkins_volume_size" {
 variable "admin_cidr" {
   description = "Your public IP in CIDR form (e.g. 203.0.113.10/32) allowed to reach Jenkins and SonarQube."
   type        = string
+
+  validation {
+    condition     = can(cidrhost(var.admin_cidr, 0)) && var.admin_cidr != "0.0.0.0/0"
+    error_message = "admin_cidr must be a valid CIDR and must not be 0.0.0.0/0."
+  }
 }
 
 variable "additional_admin_cidrs" {
   description = "Extra public CIDRs (e.g. team members' IPs) allowed to reach Jenkins and SonarQube. Never use 0.0.0.0/0."
   type        = list(string)
   default     = []
+
+  validation {
+    condition = alltrue([
+      for cidr in var.additional_admin_cidrs : can(cidrhost(cidr, 0)) && cidr != "0.0.0.0/0"
+    ])
+    error_message = "Each additional_admin_cidrs entry must be a valid CIDR and must not be 0.0.0.0/0."
+  }
 }
 
 variable "tags" {

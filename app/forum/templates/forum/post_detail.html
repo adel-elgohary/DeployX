@@ -1,0 +1,25 @@
+{% extends "forum/base.html" %}
+{% block title %}{{ post.title }}{% endblock %}
+{% block content %}
+<div class="layout"><section>
+<article class="card post">
+  {% include "forum/_votebox.html" with kind="post" obj=post next=request.get_full_path %}
+  <div class="post-main">
+    <div class="meta"><a href="{{ post.community.get_absolute_url }}"><b>r/{{ post.community.name }}</b></a>
+      &middot; by <a href="{% url 'profile' post.author.username %}">u/{{ post.author.username }}</a> &middot; {{ post.created_at|timesince }} ago</div>
+    <h1>{{ post.title }}</h1>
+    {% if post.url %}<a class="ext" href="{{ post.url }}" rel="nofollow noopener" target="_blank">{{ post.url }} &#8599;</a>{% endif %}
+    <div class="ptext">{{ post.body|linebreaks }}</div>
+    {% if user == post.author or user.is_staff %}
+    <form method="post" action="{% url 'post_delete' post.pk %}" onsubmit="return confirm('Delete this post?')">{% csrf_token %}<button class="linkbtn">Delete post</button></form>{% endif %}
+  </div>
+</article>
+<div class="card" id="comments">
+  <h3>{{ post.comment_count }} comment{{ post.comment_count|pluralize }}</h3>
+  {% if user.is_authenticated %}
+  <form method="post" action="{% url 'comment_create' post.pk %}" class="form">{% csrf_token %}{{ form.as_p }}<button class="btn">Comment</button></form>
+  {% else %}<p class="meta"><a href="{% url 'login' %}?next={{ request.path }}">Log in</a> to comment.</p>{% endif %}
+  {% for c in tree %}{% include "forum/_comment.html" %}{% empty %}<p class="meta">No comments yet. Start the conversation.</p>{% endfor %}
+</div>
+</section>{% include "forum/_sidebar.html" %}</div>
+{% endblock %}

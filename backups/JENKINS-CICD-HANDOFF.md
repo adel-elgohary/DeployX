@@ -1,5 +1,7 @@
 # Jenkins CI/CD → ECR → EKS — ورقة تنسيق
 
+> ⚠️ **مستند تاريخي (2026-12-03).** التطبيق الحالي هو Django Readit باسم `readit` في namespace `deployx`، وصورة ECR هي `devops27/reddit-clone`. التعليمات الحالية في `README.md` بالجذر.
+
 - **التاريخ:** 2026-12-03
 - **الأكونت:** `610699583602` — **الرجن:** `us-east-1`
 - **الـ cluster:** `devops27-eks` (Kubernetes `1.36`, ACTIVE)

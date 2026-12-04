@@ -42,12 +42,12 @@ output "ebs_csi_role_arn" {
 # ECR / Jenkins hand-off
 # -----------------------------------------------------------------------------
 output "ecr_repository_name" {
-  description = "ECR repository name for the Reddit Clone image."
+  description = "ECR repository name for the Readit (Django) image."
   value       = aws_ecr_repository.app.name
 }
 
 output "ecr_repository_url" {
-  description = "Full ECR repository URL for the Reddit Clone image."
+  description = "Full ECR repository URL for the Readit (Django) image."
   value       = aws_ecr_repository.app.repository_url
 }
 
@@ -67,13 +67,13 @@ output "flask_task_manager_repository_url" {
 }
 
 output "deployx_namespace" {
-  description = "Kubernetes namespace that hosts the DeployX Flask application."
+  description = "Kubernetes namespace that hosts the Readit application."
   value       = "deployx"
 }
 
 output "deployx_deployment" {
   description = "Kubernetes Deployment updated by the Jenkins pipeline."
-  value       = "deployx-flask"
+  value       = "readit"
 }
 
 output "jenkins_role_arn" {
@@ -102,8 +102,8 @@ output "jenkins_env" {
     DEPLOYX_ECR_REPOSITORY     = aws_ecr_repository.flask_task_manager.name
     DEPLOYX_ECR_REPOSITORY_URL = aws_ecr_repository.flask_task_manager.repository_url
     DEPLOYX_NAMESPACE          = "deployx"
-    DEPLOYX_DEPLOYMENT         = "deployx-flask"
-    DEPLOYX_CONTAINER          = "flask"
+    DEPLOYX_DEPLOYMENT         = "readit"
+    DEPLOYX_CONTAINER          = "django"
     EKS_CLUSTER_NAME           = module.eks.cluster_name
     EKS_CLUSTER_ENDPOINT       = module.eks.cluster_endpoint
   }
@@ -140,6 +140,6 @@ output "jenkins_ssm_command" {
 }
 
 output "jenkins_initial_password_command" {
-  description = "Command to read the initial Jenkins admin password (via SSM)."
+  description = "Shell command to run inside an SSM session to read the initial Jenkins admin password."
   value       = "sudo cat /var/lib/jenkins/secrets/initialAdminPassword"
 }

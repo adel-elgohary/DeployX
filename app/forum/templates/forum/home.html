@@ -1,0 +1,8 @@
+{% extends "forum/base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="layout"><section>
+  {% include "forum/_sortbar.html" %}
+  {% include "forum/_feed.html" %}
+</section>{% include "forum/_sidebar.html" %}</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{# Recursive: each comment renders its own children by including this same file #}
+<div class="comment" id="c{{ c.pk }}">
+  {% include "forum/_votebox.html" with kind="comment" obj=c next=request.get_full_path %}
+  <div class="cbody">
+    <div class="meta"><a href="{% url 'profile' c.author.username %}"><b>u/{{ c.author.username }}</b></a> &middot; {{ c.created_at|timesince }} ago</div>
+    <div class="ctext">{{ c.body|linebreaksbr }}</div>
+    <div class="cactions">
+      {% if user.is_authenticated %}
+      <details><summary>Reply</summary>
+        <form method="post" action="{% url 'comment_create' post.pk %}">{% csrf_token %}
+          <input type="hidden" name="parent" value="{{ c.pk }}">
+          <textarea name="body" rows="2" required></textarea><button class="btn small">Reply</button></form></details>
+      {% if c.author == user or user.is_staff %}
+      <form method="post" action="{% url 'comment_delete' c.pk %}" class="inline" onsubmit="return confirm('Delete this comment and its replies?')">{% csrf_token %}<button class="linkbtn">Delete</button></form>{% endif %}
+      {% endif %}
+    </div>
+    {% for child in c.children %}{% include "forum/_comment.html" with c=child %}{% endfor %}
+  </div>
+</div>

@@ -6,9 +6,15 @@ namespace: deployx
 resources:
   - namespace.yaml
   - rbac.yaml
+  - configmap.yaml
+  - pvc.yaml
   - deployment.yaml
   - service.yaml
+  - ingress.yaml
 
+# The pipeline overrides the tag with `kubectl set image` on every build.
+# `stable` is re-tagged after each successful build, so re-applying this
+# kustomization always points at a valid image.
 images:
-  - name: 610699583602.dkr.ecr.us-east-1.amazonaws.com/devops27/flask-task-manager
-    newTag: latest
+  - name: 610699583602.dkr.ecr.us-east-1.amazonaws.com/devops27/reddit-clone
+    newTag: stable

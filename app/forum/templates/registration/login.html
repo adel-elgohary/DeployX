@@ -1,0 +1,8 @@
+{% extends "forum/base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="card narrow"><h1>Log in</h1>
+<form method="post" class="form">{% csrf_token %}{{ form.as_p }}
+<input type="hidden" name="next" value="{{ next }}"><button class="btn">Log in</button></form>
+<p class="meta">New here? <a href="{% url 'signup' %}">Sign up</a></p></div>
+{% endblock %}

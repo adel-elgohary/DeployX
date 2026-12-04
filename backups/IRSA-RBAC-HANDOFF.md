@@ -1,5 +1,7 @@
 # IRSA + RBAC للـ Jenkins Kubernetes Agent — تجهيز للمراجعة
 
+> ⚠️ **مستند تاريخي (2026-12-03).** التطبيق الحالي هو Django Readit باسم `readit` في namespace `deployx`. التعليمات الحالية في `README.md` بالجذر. الأمثلة القديمة اللي بتستخدم `app` / `webapp` / `flask` اتحولت لـ `deployx` / `readit` / `django`.
+
 - **التاريخ:** 2026-12-03
 - **الأكونت:** `610699583602` — **الرجن:** `us-east-1`
 - **الـ cluster:** `devops27-eks`

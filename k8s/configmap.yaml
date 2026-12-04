@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: readit-config
+  namespace: deployx
+  labels:
+    app: readit
+    app.kubernetes.io/part-of: deployx
+data:
+  DJANGO_DEBUG: "false"
+  # The in-tree AWS LoadBalancer gives the Service a public DNS name, so accept
+  # any host header. Restrict this once a custom domain is configured.
+  DJANGO_ALLOWED_HOSTS: "*"
+  # Add e.g. https://readit.example.com here if you later serve the app behind
+  # a custom domain (comma separated).
+  DJANGO_CSRF_TRUSTED_ORIGINS: ""
+  SQLITE_PATH: "/data/db.sqlite3"
+  DJANGO_LOG_LEVEL: "INFO"

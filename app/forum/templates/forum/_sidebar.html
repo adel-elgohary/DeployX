@@ -1,0 +1,10 @@
+<aside class="side">
+  <div class="card">
+    <h3>Popular communities</h3>
+    <ul class="plain">
+    {% for c in popular_communities %}<li><a href="{{ c.get_absolute_url }}">r/{{ c.name }}</a> <span class="meta">{{ c.n }} member{{ c.n|pluralize }}</span></li>
+    {% empty %}<li class="meta">No communities yet.</li>{% endfor %}
+    </ul>
+    <a class="btn block" href="{% url 'community_create' %}">Create community</a>
+  </div>
+</aside>

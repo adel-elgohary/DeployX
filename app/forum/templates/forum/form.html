@@ -1,0 +1,6 @@
+{% extends "forum/base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<div class="card narrow"><h1>{{ heading }}</h1>
+<form method="post" class="form">{% csrf_token %}{{ form.as_p }}<button class="btn">Submit</button></form></div>
+{% endblock %}
