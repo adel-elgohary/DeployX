@@ -432,7 +432,7 @@ In Jenkins:
    - SCM: this GitHub repository.
    - Branch: `*/main`.
    - Script path: `Jenkinsfile`.
-5. Enable the GitHub webhook (or polling) so pushes to `main` trigger builds.
+5. Trigger builds with **Build Now**, or enable the GitHub webhook / SCM polling so pushes to `main` start a build automatically.
 
 > The agent Pod runs in the `jenkins` namespace with ServiceAccount `jenkins`. IRSA and the `deployx-deployer` RoleBinding both target that ServiceAccount.
 

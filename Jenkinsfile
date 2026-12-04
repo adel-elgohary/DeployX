@@ -181,9 +181,10 @@ spec:
         }
 
         stage('Deploy to EKS') {
-            when {
-                branch 'main'
-            }
+            // The Jenkins job is bound to refs/heads/main (see the job's branch
+            // spec), so every build of this job is a main build. Using
+            // `when { branch 'main' }` here would skip the stage because a
+            // plain Pipeline-from-SCM job does not set BRANCH_NAME.
             steps {
                 container('kubectl') {
                     sh '''
@@ -202,9 +203,6 @@ spec:
         }
 
         stage('Health Verification') {
-            when {
-                branch 'main'
-            }
             steps {
                 container('kubectl') {
                     sh '''
