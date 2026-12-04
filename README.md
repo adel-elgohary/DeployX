@@ -73,6 +73,19 @@ kubectl -n monitoring get secret grafana-admin-credentials \
   -o jsonpath='{.data.admin-password}' | base64 -d; echo
 ```
 
+**Verified live against the ALB DNS name:**
+
+| Check | Result |
+|---|---|
+| `GET /` | `200` — Readit home page with the seeded communities/posts |
+| `GET /healthz/` and `/health/` | `200` — `{"status": "ok", "app": "readit"}` |
+| `GET /login/` then sign in as `ahmed` | `200`, session authenticated |
+| `GET /r/django/`, `/search/?q=python` | `200` |
+| `GET /static/forum/style.css` | `200` — WhiteNoise serving static files |
+| `GET /grafana/login` | `200` — Grafana v13.3.2 |
+| `GET /prometheus/-/healthy` | `200` |
+| Prometheus active targets | `19/19` up |
+
 ---
 
 ## Architecture
@@ -80,7 +93,7 @@ kubectl -n monitoring get secret grafana-admin-credentials \
 ```mermaid
 flowchart LR
     Dev[Developer] -->|git push| GH[GitHub Repo]
-    GH -->|webhook / poll| J[Jenkins EC2<br/>Controller + SonarQube]
+    GH -->|manual build (branch main)| J[Jenkins EC2<br/>Controller + SonarQube]
     J -->|schedule build| AG[Jenkins Agent Pod<br/>Kaniko · Trivy · crane · kubectl · Python]
 
     subgraph EKS[EKS cluster: devops27-eks]

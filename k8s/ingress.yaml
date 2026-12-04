@@ -9,10 +9,10 @@ metadata:
     app.kubernetes.io/part-of: deployx
   annotations:
     # Shared internet-facing ALB used by the app and the monitoring stack.
-    # Monitoring ingresses use group.order 0 (default), so /grafana and
-    # /prometheus keep priority over this catch-all "/" route.
+    # Lower group.order wins: Grafana (20) and Prometheus (30) must be
+    # evaluated before this catch-all "/" route, so it uses 40.
     alb.ingress.kubernetes.io/group.name: devops27-shared-public
-    alb.ingress.kubernetes.io/group.order: "10"
+    alb.ingress.kubernetes.io/group.order: "40"
     alb.ingress.kubernetes.io/scheme: internet-facing
     alb.ingress.kubernetes.io/target-type: ip
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]'
