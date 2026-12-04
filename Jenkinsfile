@@ -198,10 +198,13 @@ spec:
 
                         kubectl version --client
 
+                        PATCH="$(printf '{"spec":{"template":{"spec":{"containers":[{"name":"flask","image":"%s:%s","env":[{"name":"APPLICATION_BASE_PATH","value":"/app"}]}]}}}}' \
+                          "$IMAGE_REPO" "$IMAGE_TAG")"
+
                         kubectl patch deployment deployx-flask \
                           -n deployx \
                           --type=strategic \
-                          -p "{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"flask\",\"image\":\"${IMAGE_REPO}:${IMAGE_TAG}\",\"env\":[{\"name\":\"APPLICATION_BASE_PATH\",\"value\":\"/app\"}]}]}}}}"
+                          -p "$PATCH"
 
                         kubectl rollout status deployment/deployx-flask \
                           -n deployx --timeout=180s
