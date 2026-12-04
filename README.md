@@ -95,24 +95,24 @@ kubectl -n monitoring get secret grafana-admin-credentials \
 ```mermaid
 flowchart LR
     Dev[Developer] -->|git push| GH[GitHub Repo]
-    GH -->|manual build (branch main)| J[Jenkins EC2<br/>Controller + SonarQube]
-    J -->|schedule build| AG[Jenkins Agent Pod<br/>Kaniko · Trivy · crane · kubectl · Python]
+    GH -->|"manual build (branch main)"| J["Jenkins EC2<br/>Controller + SonarQube"]
+    J -->|schedule build| AG
 
-    subgraph EKS[EKS cluster: devops27-eks]
-        direction TB
-        AG
-        APP[Deployment readit<br/>Django + Gunicorn :8000]
-        PVC[(PVC readit-data<br/>SQLite · gp2)]
-        MON[Prometheus + Grafana<br/>kube-prometheus-stack]
+    subgraph EKS["EKS cluster: devops27-eks"]
+        AG["Jenkins Agent Pod<br/>Kaniko · Trivy · crane · kubectl · Python"]
+        APP["Deployment readit<br/>Django + Gunicorn :8000"]
+        PVC[("PVC readit-data<br/>SQLite · gp2")]
+        MON["Prometheus + Grafana<br/>kube-prometheus-stack"]
     end
 
-    AG -->|Trivy gate + push| ECR[(Amazon ECR<br/>devops27/reddit-clone)]
+    AG -->|"Trivy gate + push"| ECR[("Amazon ECR<br/>devops27/reddit-clone")]
     AG -->|kubectl set image| APP
     ECR -->|image pull| APP
     APP --- PVC
-    APP -->|Service ClusterIP| ING[Ingress → shared ALB]
-    ING --> Users[Users]
-    ING -->|/grafana · /prometheus| MON
+
+    Users[Users] --> ING["Ingress → shared ALB"]
+    ING -->|Service ClusterIP| APP
+    ING -->|"/grafana · /prometheus"| MON
 
     TF[Terraform] -->|provision| EKS
     TF -->|provision| ECR
