@@ -42,7 +42,7 @@
 - **Full infrastructure as code with Terraform** — VPC, EKS, ECR, IAM, and Jenkins — with Remote State on S3 and native locking (`use_lockfile`).
 - **Jenkins CI/CD** on EC2 that builds images with **Kaniko** inside Kubernetes agent Pods, runs a **Trivy security scan** before push, then pushes to **Amazon ECR** and deploys to EKS.
 - **Least-privilege access** — IRSA for the agent instead of the EC2 instance profile, plus RBAC scoped to the `app` namespace.
-- **Monitoring** with Prometheus / Grafana, backed by a `gp3` StorageClass and the EBS CSI Driver.
+- **Monitoring** with Prometheus / Grafana, backed by a `gp2` EBS StorageClass.
 
 > **Design principle:** Terraform manages **AWS infrastructure only**. Kubernetes application resources (Deployment / Service / ConfigMap) are managed by the pipelines and manifests — **not** Terraform, and they are never imported.
 
@@ -93,7 +93,7 @@ flowchart LR
 |---|---|---|
 | **VPC** | Isolated network with public/private subnets and a NAT Gateway | ✅ Created |
 | **EKS** | Cluster `devops27-eks` — Kubernetes 1.36, node group `2 × t3.medium` (AL2023) | ✅ Created |
-| **EBS CSI Driver** | IRSA role `devops27-ebs-csi` + `gp3` StorageClass | ✅ Created |
+| **EBS StorageClass** | `gp2` (`kubernetes.io/aws-ebs`) | ✅ Created |
 | **ECR** | `devops27/reddit-clone` (Scan on push + lifecycle keeps the last 10 images) | ✅ Existing |
 | **ECR** | `devops27/flask-task-manager` (separate repository) | ⏸️ In plan |
 | **Jenkins** | EC2 Ubuntu 22.04 + Elastic IP + SSM (no SSH) + IAM Instance Profile | ✅ Running |
@@ -101,7 +101,7 @@ flowchart LR
 | **RBAC** | Role/RoleBinding scoped to the `app` namespace | ⏸️ In plan |
 | **SonarQube** | Community Edition on Docker — port `9000` | ✅ Running |
 | **Application** | `Deployment/webapp` (flask + nginx) + `LoadBalancer` Service | ✅ 2/2 Ready |
-| **Monitoring** | Prometheus + Grafana on `gp3` | 🔧 Team-owned |
+| **Monitoring** | Prometheus + Grafana on `gp2` | 🔧 Team-owned |
 | **ArgoCD** | GitOps (CLI installed on Jenkins) | 🔧 In progress |
 
 ---
@@ -164,7 +164,7 @@ The Jenkins controller runs on EC2, but **build, scan, and deploy** all run insi
 │   │   └── jenkins-user-data.sh.tftpl
 │   └── manifests/
 │       ├── jenkins-agent-irsa-rbac.yaml  # SA annotation + least-privilege RBAC
-│       └── storageclass-gp3.yaml         # StorageClass for Prometheus/Grafana
+│       └── storageclass-gp2.yaml         # StorageClass for Prometheus/Grafana
 └── README.md
 ```
 
@@ -182,7 +182,7 @@ The Jenkins controller runs on EC2, but **build, scan, and deploy** all run insi
 | **Orchestration** | Kubernetes 1.36, EKS Managed Node Group, EBS CSI, IRSA |
 | **CI/CD** | Jenkins, Git, SonarQube, Trivy, ArgoCD CLI |
 | **Application** | Flask (Python), Nginx |
-| **Monitoring** | Prometheus, Grafana (`gp3` StorageClass) |
+| **Monitoring** | Prometheus, Grafana (`gp2` StorageClass) |
 | **Security** | IRSA, RBAC Least Privilege, restricted Security Groups, IMDSv2, SSM without SSH |
 
 ---
@@ -267,7 +267,7 @@ eval "$(terraform output -raw configure_kubectl)"             # bash
 ### StorageClass
 
 ```bash
-kubectl apply -f infra/manifests/storageclass-gp3.yaml
+kubectl apply -f infra/manifests/storageclass-gp2.yaml
 ```
 
 ### IRSA + RBAC for the Jenkins Agent
