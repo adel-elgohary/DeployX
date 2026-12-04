@@ -1,0 +1,10 @@
+{% extends "forum/base.html" %}
+{% block title %}Search{% endblock %}
+{% block content %}
+<div class="layout"><section>
+  <h1>Search results for &ldquo;{{ q }}&rdquo;</h1>
+  {% if communities %}<div class="card"><h3>Communities</h3><ul class="plain">
+    {% for c in communities %}<li><a href="{{ c.get_absolute_url }}">r/{{ c.name }}</a> <span class="meta">{{ c.description|truncatechars:80 }}</span></li>{% endfor %}</ul></div>{% endif %}
+  {% include "forum/_feed.html" %}
+</section>{% include "forum/_sidebar.html" %}</div>
+{% endblock %}

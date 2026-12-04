@@ -1,0 +1,12 @@
+{% extends "forum/base.html" %}
+{% block title %}Communities{% endblock %}
+{% block content %}
+<h1>Communities</h1>
+<div class="grid">
+{% for c in communities %}
+  <a class="card tile" href="{{ c.get_absolute_url }}"><b>r/{{ c.name }}</b>
+  <span class="meta">{{ c.n }} member{{ c.n|pluralize }}</span><p>{{ c.description|truncatechars:120 }}</p></a>
+{% empty %}<div class="card empty">No communities yet. Be the first!</div>{% endfor %}
+</div>
+<a class="btn" href="{% url 'community_create' %}">Create community</a>
+{% endblock %}

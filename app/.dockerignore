@@ -1,4 +1,13 @@
-__pycache__
-*.pyc
-.git
-.venv
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+.venv/
+venv/
+.git/
+.gitignore
+staticfiles/
+.pytest_cache/
+.mypy_cache/

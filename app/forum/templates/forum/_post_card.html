@@ -1,0 +1,14 @@
+<article class="card post">
+  {% include "forum/_votebox.html" with kind="post" obj=post next=request.get_full_path %}
+  <div class="post-main">
+    <div class="meta">
+      <a href="{{ post.community.get_absolute_url }}"><b>r/{{ post.community.name }}</b></a>
+      &middot; by <a href="{% url 'profile' post.author.username %}">u/{{ post.author.username }}</a>
+      &middot; {{ post.created_at|timesince }} ago
+    </div>
+    <h2><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h2>
+    {% if post.url %}<a class="ext" href="{{ post.url }}" rel="nofollow noopener" target="_blank">{{ post.url|truncatechars:50 }} &#8599;</a>{% endif %}
+    {% if post.body %}<p class="snippet">{{ post.body|truncatechars:220 }}</p>{% endif %}
+    <a class="meta" href="{{ post.get_absolute_url }}#comments">{{ post.comment_count }} comment{{ post.comment_count|pluralize }}</a>
+  </div>
+</article>

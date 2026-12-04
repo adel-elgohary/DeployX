@@ -1,0 +1,9 @@
+{% for post in page.object_list %}{% include "forum/_post_card.html" %}
+{% empty %}<div class="card empty">Nothing here yet.</div>{% endfor %}
+{% if page.has_other_pages %}
+<div class="pager">
+  {% if page.has_previous %}<a class="btn ghost" href="?{% if sort %}sort={{ sort }}&{% endif %}{% if q %}q={{ q|urlencode }}&{% endif %}page={{ page.previous_page_number }}">&larr; Newer</a>{% endif %}
+  <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn ghost" href="?{% if sort %}sort={{ sort }}&{% endif %}{% if q %}q={{ q|urlencode }}&{% endif %}page={{ page.next_page_number }}">Older &rarr;</a>{% endif %}
+</div>
+{% endif %}

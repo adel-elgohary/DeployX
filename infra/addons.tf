@@ -1,6 +1,7 @@
 # -----------------------------------------------------------------------------
 # EBS CSI driver (IRSA)
-# Required for PersistentVolumeClaims used by Prometheus/Grafana.
+# Required for PersistentVolumeClaims: the Readit SQLite volume and the
+# optional Prometheus/Grafana volumes.
 # -----------------------------------------------------------------------------
 data "aws_iam_policy_document" "ebs_csi_assume" {
   statement {

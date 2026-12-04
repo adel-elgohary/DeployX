@@ -1,0 +1,10 @@
+{# Included with: kind ("post"/"comment"), obj, next #}
+<div class="votebox">
+  <form method="post" action="{% url 'vote' kind obj.pk 'up' %}">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="arrow up {% if obj.user_vote == 1 %}active{% endif %}" title="Upvote" aria-label="Upvote">&#9650;</button></form>
+  <span class="score {% if obj.user_vote == 1 %}pos{% elif obj.user_vote == -1 %}neg{% endif %}">{{ obj.score }}</span>
+  <form method="post" action="{% url 'vote' kind obj.pk 'down' %}">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="arrow down {% if obj.user_vote == -1 %}active{% endif %}" title="Downvote" aria-label="Downvote">&#9660;</button></form>
+</div>

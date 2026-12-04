@@ -1,0 +1,11 @@
+{% extends "forum/base.html" %}
+{% block title %}u/{{ profile_user.username }}{% endblock %}
+{% block content %}
+<div class="banner card"><div><h1>u/{{ profile_user.username }}</h1>
+<span class="meta">Karma: {{ karma }} &middot; joined {{ profile_user.date_joined|date:"M j, Y" }}</span></div></div>
+<h2>Posts</h2>
+{% include "forum/_feed.html" %}
+<h2>Recent comments</h2>
+{% for c in comments %}<div class="card"><span class="meta">on <a href="{{ c.post.get_absolute_url }}">{{ c.post.title }}</a> &middot; {{ c.created_at|timesince }} ago</span><p>{{ c.body|truncatechars:200 }}</p></div>
+{% empty %}<div class="card empty">No comments yet.</div>{% endfor %}
+{% endblock %}

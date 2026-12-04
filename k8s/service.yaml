@@ -1,16 +1,18 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: deployx-flask
+  name: readit
   namespace: deployx
   labels:
-    app: deployx-flask
-    app.kubernetes.io/name: deployx-flask
+    app: readit
+    app.kubernetes.io/name: readit
     app.kubernetes.io/part-of: deployx
 spec:
+  # Internal service. Public traffic arrives through the shared ALB Ingress
+  # (see ingress.yaml), which avoids provisioning a separate ELB per app.
   type: ClusterIP
   selector:
-    app: deployx-flask
+    app: readit
   ports:
     - name: http
       port: 80
