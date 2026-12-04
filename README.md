@@ -63,6 +63,8 @@
 | **Readit (Django)** | `http://k8s-devops27sharedpub-b4ff1661a6-926683279.us-east-1.elb.amazonaws.com/` |
 | **Prometheus** | `http://k8s-devops27sharedpub-b4ff1661a6-926683279.us-east-1.elb.amazonaws.com/prometheus/` |
 | **Grafana** | `http://k8s-devops27sharedpub-b4ff1661a6-926683279.us-east-1.elb.amazonaws.com/grafana/` |
+| **Jenkins (CI/CD)** | `http://44.218.200.38:8080` — only reachable from the admin CIDRs in the security group |
+| **SonarQube** | `http://44.218.200.38:9000` — only reachable from the admin CIDRs in the security group |
 
 Grafana admin credentials:
 
@@ -638,8 +640,11 @@ Local defaults are development-friendly: `DEBUG` defaults to `False` (set `DJANG
 | Kubernetes manifests (Deployment/Service/PVC/ConfigMap/Ingress) | ✅ Done |
 | Shared ALB Ingress (`/`, `/grafana`, `/prometheus`) | ✅ Done |
 | Prometheus + Grafana + Alertmanager (`kube-prometheus-stack`) | ✅ Done |
-| Jenkins pipeline (tests → build → scan → push → deploy → health) | ✅ Done |
+| Jenkins pipeline (tests → build → scan → push → deploy → health) | ✅ Done — build `#13` end-to-end |
 | `/healthz/` probes + ALB target-group health checks | ✅ Done |
+| `terraform plan` after apply | ✅ No changes |
+
+**Real pipeline run (Jenkins build #13):** tests passed → Kaniko built `build-13` → Trivy reported no HIGH/CRITICAL issues → image pushed and tagged `latest` + `stable` → deployed with `kubectl set image deployment/readit django=...` → rollout completed → smoke test `GET /healthz/` returned `{"status": "ok", "app": "readit"}`.
 
 **Post-deploy verification (run once):**
 
@@ -723,7 +728,7 @@ terraform destroy
 - **SQLite + PVC:** simple and free, but single-replica only. PostgreSQL is the production path.
 - **WhiteNoise:** serves collected static files directly from Gunicorn, so no Nginx sidecar is required.
 - **Migrations:** run from the container entrypoint (`manage.py migrate`) before Gunicorn starts, against the mounted PVC.
-- **Shared ALB Ingress:** a single internet-facing ALB (IngressGroup `devops27-shared-public`) serves Readit at `/` and monitoring at `/grafana` + `/prometheus`, instead of one ELB per Service.
+- **Shared ALB Ingress:** a single internet-facing ALB (IngressGroup `devops27-shared-public`) serves Readit at `/` and monitoring at `/grafana` + `/prometheus`, instead of one ELB per Service. Lower `group.order` wins, so Grafana (`20`) and Prometheus (`30`) are matched before the app's catch-all `/` (`40`).
 - **Monitoring:** `kube-prometheus-stack` (Prometheus, Alertmanager, Grafana, node-exporter, kube-state-metrics) is installed with Helm and persists to `gp2` volumes.
 - **Do not** add Kubernetes resources to Terraform or `import` them — the separation between infrastructure and application is intentional.
 
