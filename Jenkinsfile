@@ -198,9 +198,10 @@ spec:
 
                         kubectl version --client
 
-                        kubectl set image deployment/deployx-flask \
-                          flask="${IMAGE_REPO}:${IMAGE_TAG}" \
-                          -n deployx
+                        kubectl patch deployment deployx-flask \
+                          -n deployx \
+                          --type=strategic \
+                          -p "{\"spec\":{\"template\":{\"spec\":{\"containers\":[{\"name\":\"flask\",\"image\":\"${IMAGE_REPO}:${IMAGE_TAG}\",\"env\":[{\"name\":\"APPLICATION_BASE_PATH\",\"value\":\"/app\"}]}]}}}}"
 
                         kubectl rollout status deployment/deployx-flask \
                           -n deployx --timeout=180s
@@ -209,11 +210,17 @@ spec:
                           -n deployx \
                           -o jsonpath='{.spec.template.spec.containers[?(@.name=="flask")].image}')"
 
+                        DEPLOYED_BASE_PATH="$(kubectl get deployment deployx-flask \
+                          -n deployx \
+                          -o jsonpath='{.spec.template.spec.containers[?(@.name=="flask")].env[?(@.name=="APPLICATION_BASE_PATH")].value}')"
+
                         test "$DEPLOYED_IMAGE" = "${IMAGE_REPO}:${IMAGE_TAG}"
+                        test "$DEPLOYED_BASE_PATH" = "/app"
 
                         kubectl get deployment deployx-flask -n deployx
 
                         echo "Deployment verified: ${DEPLOYED_IMAGE}"
+                        echo "Application base path verified: ${DEPLOYED_BASE_PATH}"
                     '''
                 }
             }
