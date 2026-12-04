@@ -148,7 +148,6 @@ flowchart LR
 | **ALB Ingress** | Shared internet-facing ALB group `devops27-shared-public` (`/`, `/grafana`, `/prometheus`) | ✅ Done |
 | **CI/CD** | Jenkinsfile: checkout → tests → build → Trivy → push → deploy → health | ✅ Done |
 | **Monitoring** | Prometheus + Grafana + Alertmanager (`kube-prometheus-stack`) with `gp2` PVCs | ✅ Done |
-| **ArgoCD** | GitOps (CLI installed on Jenkins) | 🔧 Optional |
 
 ---
 
@@ -713,7 +712,7 @@ terraform destroy
 | **CI/CD** | `Jenkinsfile`, pipeline stages, Trivy/SonarQube gates, credentials |
 | **Application** | Django code, tests, Dockerfile, image optimization |
 | **Kubernetes** | Deployment / Service / ConfigMap / PVC / RBAC / Ingress |
-| **GitOps** | ArgoCD applications and cluster sync (optional) |
+| **Deployment** | `kubectl` + Kustomize for the Kubernetes resources, driven by the Jenkins pipeline |
 | **Monitoring** | Prometheus / Grafana dashboards + alerts |
 
 ---
