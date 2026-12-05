@@ -43,7 +43,7 @@
 
 - **Readit** — a Django Reddit clone with users, communities, posts, nested comments, voting, sorting, search, profiles, and an admin panel. It runs in the `deployx` Kubernetes namespace.
 - **Full infrastructure as code with Terraform** — VPC, EKS, ECR, IAM, and Jenkins, with remote state on S3 and native locking (`use_lockfile`).
-- **Jenkins CI/CD** on EC2 that builds images with **Kaniko** inside Kubernetes agent Pods, runs **Django unit tests** and a **Trivy security scan**, pushes to **Amazon ECR**, and deploys to EKS.
+- **Jenkins CI/CD** on EC2 that builds images with **Kaniko** inside Kubernetes agent Pods, runs **Django unit tests**, **SonarQube code-quality analysis**, and a **Trivy security scan**, pushes to **Amazon ECR**, and deploys to EKS.
 - **Least-privilege access** — IRSA for the build agent instead of the EC2 instance profile, plus RBAC scoped to the `deployx` namespace.
 - **Persistence** — SQLite on a `gp2` EBS volume provisioned through the EBS CSI Driver, so user accounts and posts survive pod restarts.
 - **Public access** — a shared internet-facing **AWS ALB** (AWS Load Balancer Controller) routes `/` to Readit and `/grafana` + `/prometheus` to the monitoring stack, with `/healthz/` probes.
@@ -64,8 +64,8 @@
 | **Prometheus** | `http://k8s-devops27sharedpub-b4ff1661a6-926683279.us-east-1.elb.amazonaws.com/prometheus/` |
 | **Grafana** | `http://k8s-devops27sharedpub-b4ff1661a6-926683279.us-east-1.elb.amazonaws.com/grafana/` |
 | **Readit dashboard** | `http://k8s-devops27sharedpub-b4ff1661a6-926683279.us-east-1.elb.amazonaws.com/grafana/d/webapp-monitoring/readit-monitoring-django` |
-| **Jenkins (CI/CD)** | `http://44.218.200.38:8080` — only reachable from the admin CIDRs in the security group |
-| **SonarQube** | `http://44.218.200.38:9000` — only reachable from the admin CIDRs in the security group |
+| **Jenkins (CI/CD)** | `http://44.218.200.38:8080` — reachable from the admin CIDRs (and the VPC for build agents) |
+| **SonarQube** | `http://44.218.200.38:9000` — reachable from the admin CIDRs (and the VPC for build agents) |
 
 Grafana admin credentials:
 
@@ -151,7 +151,7 @@ flowchart LR
 | **SonarQube** | Community Edition on Docker — port `9000` | ✅ Done |
 | **Readit (Django)** | `Deployment/readit` + `Service/readit` (ClusterIP) + PVC `readit-data` | ✅ Done |
 | **ALB Ingress** | Shared internet-facing ALB group `devops27-shared-public` (`/`, `/grafana`, `/prometheus`) | ✅ Done |
-| **CI/CD** | Jenkinsfile: checkout → tests → build → Trivy → push → deploy → health | ✅ Done |
+| **CI/CD** | Jenkinsfile: checkout → tests → SonarQube → build → Trivy → push → deploy → health | ✅ Done |
 | **Monitoring** | Prometheus + Grafana + Alertmanager (`kube-prometheus-stack`) with `gp2` PVCs | ✅ Done |
 
 ---
@@ -159,23 +159,24 @@ flowchart LR
 ## CI/CD Pipeline
 
 ```text
-┌──────────┐   ┌───────────┐   ┌──────────────┐   ┌─────────────┐   ┌───────────┐   ┌───────────┐   ┌────────────┐
-│ Checkout │ → │ Django    │ → │ Build Image  │ → │ Trivy Scan  │ → │ Push ECR  │ → │ Deploy EKS│ → │ Health     │
-│  (Git)   │   │ Unit Test │   │  (Kaniko)    │   │ HIGH/CRIT   │   │           │   │ + Rollout │   │ /healthz/  │
-└──────────┘   └───────────┘   └──────────────┘   └─────────────┘   └───────────┘   └───────────┘   └────────────┘
+┌──────────┐   ┌───────────┐   ┌───────────┐   ┌──────────────┐   ┌─────────────┐   ┌───────────┐   ┌───────────┐   ┌────────────┐
+│ Checkout │ → │ Django    │ → │ SonarQube │ → │ Build Image  │ → │ Trivy Scan  │ → │ Push ECR  │ → │ Deploy EKS│ → │ Health     │
+│  (Git)   │   │ Unit Test │   │ Analysis  │   │  (Kaniko)    │   │ HIGH/CRIT   │   │           │   │ + Rollout │   │ /healthz/  │
+└──────────┘   └───────────┘   └───────────┘   └──────────────┘   └─────────────┘   └───────────┘   └───────────┘   └────────────┘
 ```
 
 ### Pipeline Stages
 
 1. **Checkout** — pull the source code from GitHub and verify `app/manage.py`, `app/config/wsgi.py`, `app/Dockerfile`, and `app/requirements.txt`.
 2. **Unit Tests** — `python manage.py test` inside a `python:3.12-slim` agent container.
-3. **Build** — build the image with **Kaniko** from `app/` (no Docker daemon required).
-4. **Security Scan** — **Trivy** scans the image tarball; the build fails on `HIGH` or `CRITICAL` findings.
-5. **Push** — push to ECR using **IRSA** credentials, then tag the image as `latest` and `stable`.
+3. **SonarQube Analysis** — `sonar-scanner` runs in the `sonar` container against `app/` using `app/sonar-project.properties`; the token is read from the `sonarqube-token` Kubernetes Secret. Results are published to `deployx-readit` and the quality gate is checked.
+4. **Build** — build the image with **Kaniko** from `app/` (no Docker daemon required).
+5. **Security Scan** — **Trivy** scans the image tarball; the build fails on `HIGH` or `CRITICAL` findings.
+6. **Push** — push to ECR using **IRSA** credentials, then tag the image as `latest` and `stable`.
    - Immutable tag: `build-${BUILD_NUMBER}` — `latest`/`stable` are convenience aliases.
    - `stable` is the tag referenced by `k8s/deployment.yaml`, so re-applying the manifests always points at a valid image.
-6. **Deploy** — `kubectl set image deployment/readit django=...` and wait for `rollout status` (only on `main`).
-7. **Verify** — in-pod smoke test on `GET /healthz/` (only on `main`).
+7. **Deploy** — `kubectl set image deployment/readit django=...` and wait for `rollout status` (only on `main`).
+8. **Verify** — in-pod smoke test on `GET /healthz/` (only on `main`).
 
 ### Rollback
 
@@ -186,7 +187,7 @@ kubectl -n deployx rollout status deployment/readit
 
 ### Where the Build Runs
 
-The Jenkins controller runs on EC2, but **tests, build, scan, and deploy** all run inside a **Kubernetes agent Pod** on EKS with the containers `awscli`, `kaniko`, `crane`, `trivy`, `kubectl`, `python`, and `jnlp`. The Pod does **not** inherit the EC2 instance profile, which is why **IRSA** is required for ECR access.
+The Jenkins controller runs on EC2, but **tests, analysis, build, scan, and deploy** all run inside a **Kubernetes agent Pod** on EKS with the containers `awscli`, `kaniko`, `crane`, `trivy`, `sonar`, `kubectl`, `python`, and `jnlp`. The Pod does **not** inherit the EC2 instance profile, which is why **IRSA** is required for ECR access.
 
 ---
 
@@ -224,6 +225,7 @@ The Jenkins controller runs on EC2, but **tests, build, scan, and deploy** all r
 │   ├── forum/                        # models, views, forms, templates, static, tests
 │   ├── Dockerfile                    # multi-stage, non-root UID 1001, collectstatic
 │   ├── .dockerignore
+│   ├── sonar-project.properties       # SonarQube analysis settings
 │   └── requirements.txt
 ├── k8s/                              # Application manifests (single source of truth)
 │   ├── namespace.yaml
@@ -331,7 +333,7 @@ This creates/updates:
 - ECR repositories `devops27/reddit-clone` and `devops27/flask-task-manager`.
 - Jenkins EC2 (Ubuntu 22.04, Elastic IP, SSM, IAM instance profile) + SonarQube.
 - IRSA role `devops27-jenkins-agent` with push/pull on both ECR repos.
-- Jenkins security group (8080/9000 only from `admin_cidr` + `additional_admin_cidrs`).
+- Jenkins security group (`8080`/`9000` from `admin_cidr` + `additional_admin_cidrs`, plus the VPC CIDR for EKS build agents).
 
 > ⏱️ The apply takes roughly **15–20 minutes** (EKS control plane).
 > ⚠️ **Never** run `apply` without reviewing `terraform plan`, and **never** run `destroy` or `replace` without approval.
@@ -426,19 +428,24 @@ terraform -chdir=infra output -raw jenkins_initial_password_command
 
 In Jenkins:
 
-1. Install the suggested plugins plus **Kubernetes**, **Git**, **Pipeline**, **SonarQube Scanner**.
+1. Install the suggested plugins plus **Kubernetes**, **Git**, and **Pipeline**.
 2. **Manage Jenkins → Clouds → Add a Kubernetes cloud**:
    - Kubernetes URL: `https://kubernetes.default.svc` (in-cluster) or the cluster endpoint.
    - Kubernetes namespace: `jenkins`.
    - Credentials: the `jenkins` ServiceAccount (or a token).
    - Jenkins URL: `http://<jenkins-internal-ip>:8080`.
-3. **Manage Jenkins → Tools** — configure JDK `jdk`, NodeJS `nodejs`, SonarQube Scanner `sonar-scanner`, Dependency-Check `DP-Check`.
-4. Create a **Pipeline** job:
+3. **Manage Jenkins → Tools** — configure JDK `jdk`, NodeJS `nodejs`, and Dependency-Check `DP-Check` (optional; the SonarQube scan uses its own container).
+4. **SonarQube token** — in SonarQube go to **My Account → Security** and generate a token, then store it as a Kubernetes Secret in the agent namespace:
+   ```bash
+   kubectl -n jenkins create secret generic sonarqube-token --from-literal=token=<SONAR_TOKEN>
+   ```
+   The pipeline runs `sonar-scanner` from the `sonarsource/sonar-scanner-cli:5.0.1` container, so no Jenkins SonarQube plugin is required. Project settings live in `app/sonar-project.properties`.
+5. Create a **Pipeline** job:
    - Definition: **Pipeline script from SCM**.
    - SCM: this GitHub repository.
    - Branch: `*/main`.
    - Script path: `Jenkinsfile`.
-5. Trigger builds with **Build Now**, or enable the GitHub webhook / SCM polling so pushes to `main` start a build automatically.
+6. Trigger builds with **Build Now**, or enable the GitHub webhook / SCM polling so pushes to `main` start a build automatically.
 
 > The agent Pod runs in the `jenkins` namespace with ServiceAccount `jenkins`. IRSA and the `deployx-deployer` RoleBinding both target that ServiceAccount.
 
@@ -604,7 +611,7 @@ Local defaults are development-friendly: `DEBUG` defaults to `False` (set `DJANG
 | Control | Implementation |
 |---|---|
 | **No SSH** | Access via AWS Systems Manager Session Manager only |
-| **Security Groups** | Jenkins (`8080`) and SonarQube (`9000`) restricted to `admin_cidr` + `additional_admin_cidrs` — validated to reject `0.0.0.0/0` |
+| **Security Groups** | Jenkins (`8080`) and SonarQube (`9000`) open to `admin_cidr` + `additional_admin_cidrs`; `8080`/`9000` also allow the VPC CIDR so EKS build agents can reach the controller and SonarQube — `0.0.0.0/0` is rejected |
 | **IRSA** | ECR access limited to `devops27/reddit-clone` and `devops27/flask-task-manager` only |
 | **RBAC** | Jenkins agent can update `deployments` and read pods/logs in `deployx` — **no** Secrets |
 | **Trivy Gate** | Blocks images with `HIGH`/`CRITICAL` findings |
@@ -660,11 +667,12 @@ Local defaults are development-friendly: `DEBUG` defaults to `False` (set `DJANG
 | Kubernetes manifests (Deployment/Service/PVC/ConfigMap/Ingress) | ✅ Done |
 | Shared ALB Ingress (`/`, `/grafana`, `/prometheus`) | ✅ Done |
 | Prometheus + Grafana + Alertmanager (`kube-prometheus-stack`) | ✅ Done |
-| Jenkins pipeline (tests → build → scan → push → deploy → health) | ✅ Done — build `#13` end-to-end |
+| Jenkins pipeline (tests → SonarQube → build → scan → push → deploy → health) | ✅ Done — build `#14` end-to-end |
+| SonarQube analysis (`deployx-readit`) | ✅ Done — 970 ncloc, 0 bugs, 0 vulnerabilities, quality gate `OK` |
 | `/healthz/` probes + ALB target-group health checks | ✅ Done |
 | `terraform plan` after apply | ✅ No changes |
 
-**Real pipeline run (Jenkins build #13):** tests passed → Kaniko built `build-13` → Trivy reported no HIGH/CRITICAL issues → image pushed and tagged `latest` + `stable` → deployed with `kubectl set image deployment/readit django=...` → rollout completed → smoke test `GET /healthz/` returned `{"status": "ok", "app": "readit"}`.
+**Real pipeline run (Jenkins build #14):** tests passed → **SonarQube analysis succeeded** (`deployx-readit`: 970 ncloc, 0 bugs, 0 vulnerabilities, quality gate `OK`) → Kaniko built `build-14` → Trivy reported no HIGH/CRITICAL issues → image pushed and tagged `latest` + `stable` → deployed with `kubectl set image deployment/readit django=...` → rollout completed → smoke test `GET /healthz/` returned `{"status": "ok", "app": "readit"}`.
 
 **Post-deploy verification (run once):**
 

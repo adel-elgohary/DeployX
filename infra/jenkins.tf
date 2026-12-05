@@ -70,6 +70,14 @@ resource "aws_security_group" "jenkins" {
   }
 
   ingress {
+    description = "Jenkins agents from EKS pods (JNLP over web)"
+    from_port   = 8080
+    to_port     = 8080
+    protocol    = "tcp"
+    cidr_blocks = [module.vpc.vpc_cidr_block]
+  }
+
+  ingress {
     description = "SonarQube"
     from_port   = 9000
     to_port     = 9000
