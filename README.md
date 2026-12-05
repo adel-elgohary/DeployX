@@ -63,6 +63,7 @@
 | **Readit (Django)** | `http://k8s-devops27sharedpub-b4ff1661a6-926683279.us-east-1.elb.amazonaws.com/` |
 | **Prometheus** | `http://k8s-devops27sharedpub-b4ff1661a6-926683279.us-east-1.elb.amazonaws.com/prometheus/` |
 | **Grafana** | `http://k8s-devops27sharedpub-b4ff1661a6-926683279.us-east-1.elb.amazonaws.com/grafana/` |
+| **Readit dashboard** | `http://k8s-devops27sharedpub-b4ff1661a6-926683279.us-east-1.elb.amazonaws.com/grafana/d/webapp-monitoring/readit-monitoring-django` |
 | **Jenkins (CI/CD)** | `http://44.218.200.38:8080` — only reachable from the admin CIDRs in the security group |
 | **SonarQube** | `http://44.218.200.38:9000` — only reachable from the admin CIDRs in the security group |
 
@@ -87,6 +88,9 @@ kubectl -n monitoring get secret grafana-admin-credentials \
 | `GET /grafana/login` | `200` — Grafana v13.3.2 |
 | `GET /prometheus/-/healthy` | `200` |
 | Prometheus active targets | `19/19` up |
+| Prometheus rules | `134` alert + `86` recording rules, `0` evaluation errors |
+| Grafana dashboards | `28` loaded; **Readit Monitoring (Django)** returns live series (replicas, CPU, memory, network, PVC) |
+| Alertmanager | `Watchdog` firing (expected); no stale `KubePodNotReady` alerts |
 
 ---
 
@@ -492,7 +496,22 @@ kubectl -n monitoring get secret grafana-admin-credentials \
   -o jsonpath='{.data.admin-password}' | base64 -d; echo
 ```
 
-To scrape the Django app itself, add a `ServiceMonitor` pointing at `readit:8000/metrics` once the app exposes a metrics endpoint.
+Grafana ships with the **Readit Monitoring (Django)** dashboard
+(`/grafana/d/webapp-monitoring/readit-monitoring-django`). It is delivered as a
+sidecar ConfigMap (`k8s/monitoring/readit-dashboard-configmap.yaml`) and reads
+real cAdvisor / kube-state-metrics series for the `deployx` namespace: replicas
+ready, restarts, pod CPU/memory, network traffic, CPU throttling, and SQLite
+volume usage.
+
+Alertmanager is wired to a Telegram bot (`k8s/monitoring/alertmanager-telegram.example.yaml`):
+critical and warning alerts are pushed to Telegram with `send_resolved`, while
+the always-firing `Watchdog` alert stays on the silent `null` receiver. Apply
+the template with your bot token and chat id as described in
+`k8s/monitoring/README.md`.
+
+To add app-level HTTP metrics (request rate, latency, status codes), install
+`django-prometheus`, expose `/metrics`, and add a `ServiceMonitor` selecting
+`app=readit` on port `http`.
 
 ### 12. Seed demo data (optional)
 

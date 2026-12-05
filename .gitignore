@@ -53,3 +53,7 @@ kubeconfig
 # Local Terraform review artifacts
 /backups/plan-*.txt
 /backups/state-list.txt
+
+# Real Alertmanager Telegram config (contains the bot token)
+k8s/monitoring/alertmanager-telegram.yaml
+

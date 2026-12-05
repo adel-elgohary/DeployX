@@ -1,0 +1,75 @@
+# Telegram alerting for the kube-prometheus-stack Alertmanager.
+#
+# 1. Copy this file to alertmanager-telegram.yaml (git-ignored) and replace
+#    __BOT_TOKEN__ and __CHAT_ID__ with your Telegram bot token and chat id.
+# 2. Apply it and point the Alertmanager CR at the new Secret:
+#
+#      kubectl apply -f alertmanager-telegram.yaml
+#      kubectl -n monitoring patch alertmanager monitoring-kube-prometheus-alertmanager \
+#        --type=merge -p '{"spec":{"configSecret":"alertmanager-telegram-config"}}'
+#
+# Critical/warning alerts are delivered to Telegram; Watchdog stays silent.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: alertmanager-telegram-config
+  namespace: monitoring
+type: Opaque
+stringData:
+  alertmanager.yaml: |
+    global:
+      resolve_timeout: 5m
+    inhibit_rules:
+      - equal:
+          - namespace
+          - alertname
+        source_matchers:
+          - severity = critical
+        target_matchers:
+          - severity =~ warning|info
+      - equal:
+          - namespace
+          - alertname
+        source_matchers:
+          - severity = warning
+        target_matchers:
+          - severity = info
+      - equal:
+          - namespace
+        source_matchers:
+          - alertname = InfoInhibitor
+        target_matchers:
+          - severity = info
+      - target_matchers:
+          - alertname = InfoInhibitor
+    receivers:
+      - name: "null"
+      - name: telegram
+        telegram_configs:
+          - bot_token: "__BOT_TOKEN__"
+            chat_id: __CHAT_ID__
+            send_resolved: true
+            parse_mode: HTML
+            message: |
+              {{ range .Alerts }}
+              <b>{{ .Status | toUpper }}</b> — {{ .Labels.alertname }}
+              {{ if .Labels.namespace }}Namespace: {{ .Labels.namespace }}{{ end }}
+              {{ if .Annotations.summary }}{{ .Annotations.summary }}{{ end }}
+              {{ if .Annotations.description }}{{ .Annotations.description }}{{ end }}
+              {{ end }}
+    route:
+      receiver: "null"
+      group_by:
+        - namespace
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 12h
+      routes:
+        - matchers:
+            - alertname = "Watchdog"
+          receiver: "null"
+        - matchers:
+            - severity =~ "critical|warning"
+          receiver: telegram
+    templates:
+      - /etc/alertmanager/config/*.tmpl
