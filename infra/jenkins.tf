@@ -77,6 +77,14 @@ resource "aws_security_group" "jenkins" {
     cidr_blocks = concat([var.admin_cidr], var.additional_admin_cidrs)
   }
 
+  ingress {
+    description = "SonarQube from EKS build agents"
+    from_port   = 9000
+    to_port     = 9000
+    protocol    = "tcp"
+    cidr_blocks = [module.vpc.vpc_cidr_block]
+  }
+
   egress {
     description = "All outbound"
     from_port   = 0

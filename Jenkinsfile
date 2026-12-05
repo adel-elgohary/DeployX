@@ -41,6 +41,16 @@ spec:
       image: aquasec/trivy:0.69.3
       command: ["cat"]
       tty: true
+    - name: sonar
+      image: sonarsource/sonar-scanner-cli:5.0.1
+      command: ["cat"]
+      tty: true
+      env:
+        - name: SONAR_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: sonarqube-token
+              key: token
     - name: kubectl
       image: alpine/kubectl:1.36.4
       command: ["cat"]
@@ -77,6 +87,7 @@ spec:
         NAMESPACE      = 'deployx'
         DEPLOYMENT     = 'readit'
         CONTAINER      = 'django'
+        SONAR_HOST_URL = 'http://10.0.101.13:9000'
     }
 
     stages {
@@ -104,6 +115,22 @@ spec:
                         pip install --no-cache-dir -r app/requirements.txt
                         cd app
                         python manage.py test --verbosity 2
+                    '''
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                container('sonar') {
+                    sh '''
+                        set -eu
+                        echo "=== SonarQube analysis ==="
+                        cd app
+                        sonar-scanner \
+                          -Dsonar.host.url="${SONAR_HOST_URL}" \
+                          -Dsonar.token="${SONAR_TOKEN}"
+                        echo "=== SonarQube analysis submitted ==="
                     '''
                 }
             }
