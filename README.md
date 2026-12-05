@@ -91,6 +91,7 @@ kubectl -n monitoring get secret grafana-admin-credentials \
 | Prometheus rules | `134` alert + `86` recording rules, `0` evaluation errors |
 | Grafana dashboards | `28` loaded; **Readit Monitoring (Django)** returns live series (replicas, CPU, memory, network, PVC) |
 | Alertmanager | `Watchdog` firing (expected); no stale `KubePodNotReady` alerts |
+| Telegram alerting | `warning`/`critical` alerts routed to the Telegram receiver; test alert delivered (`notifications_total=1`, `failed_total=0`) |
 
 ---
 
@@ -503,11 +504,12 @@ real cAdvisor / kube-state-metrics series for the `deployx` namespace: replicas
 ready, restarts, pod CPU/memory, network traffic, CPU throttling, and SQLite
 volume usage.
 
-Alertmanager can push alerts to a Telegram bot through
-`k8s/monitoring/alertmanager-telegram.example.yaml`: critical and warning
-alerts are delivered with `send_resolved`, while the always-firing `Watchdog`
-alert stays on the silent `null` receiver. Apply the template with your bot
-token and chat id as described in `k8s/monitoring/README.md` to enable it.
+Alertmanager is wired to a Telegram bot: `warning` and `critical` alerts are
+delivered with `send_resolved`, while the always-firing `Watchdog` alert stays
+on the silent `null` receiver. The effective config lives in the git-ignored
+`k8s/monitoring/alertmanager-telegram.yaml` secret (`alertmanager-telegram-config`)
+and is referenced from the Alertmanager CR via `spec.configSecret`. The
+placeholder template and the exact commands are in `k8s/monitoring/README.md`.
 
 To add app-level HTTP metrics (request rate, latency, status codes), install
 `django-prometheus`, expose `/metrics`, and add a `ServiceMonitor` selecting

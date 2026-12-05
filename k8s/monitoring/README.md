@@ -30,18 +30,27 @@ appears under **Dashboards → Readit Monitoring (Django)** within ~30s.
 
 ## Telegram alerting
 
-`alertmanager-telegram.example.yaml` is a template. Copy it, fill in the bot
-token and chat id, apply it, and point the Alertmanager CR at the Secret:
+This is **live**: the Alertmanager CR references the
+`alertmanager-telegram-config` Secret through `spec.configSecret`, and
+`warning` / `critical` alerts are delivered to Telegram with `send_resolved`.
+The always-firing `Watchdog` alert stays on the silent `null` receiver.
+
+The real Secret manifest is `alertmanager-telegram.yaml` (git-ignored because it
+contains the bot token). To recreate it on a fresh cluster, copy the template,
+fill in the bot token and chat id, then apply it and point the CR at the Secret:
 
 ```bash
-cp k8s/monitoring/alertmanager-telegram.example.yaml /tmp/alertmanager-telegram.yaml
-# edit /tmp/alertmanager-telegram.yaml
-kubectl apply -f /tmp/alertmanager-telegram.yaml
+cp k8s/monitoring/alertmanager-telegram.example.yaml k8s/monitoring/alertmanager-telegram.yaml
+# edit k8s/monitoring/alertmanager-telegram.yaml
+kubectl apply -f k8s/monitoring/alertmanager-telegram.yaml
 kubectl -n monitoring patch alertmanager monitoring-kube-prometheus-alertmanager \
   --type=merge -p '{"spec":{"configSecret":"alertmanager-telegram-config"}}'
 kubectl -n monitoring rollout status statefulset/alertmanager-monitoring-kube-prometheus-alertmanager
 ```
 
-Critical and warning alerts are delivered to Telegram with `send_resolved`
-enabled; the always-firing `Watchdog` alert stays on the silent `null`
-receiver. The real file is git-ignored so the bot token never lands in Git.
+The operator copies the Secret into the generated
+`alertmanager-monitoring-kube-prometheus-alertmanager-generated` Secret that the
+StatefulSet actually mounts. Verify delivery by checking
+`alertmanager_notifications_total{integration="telegram"}` and
+`alertmanager_notifications_failed_total{integration="telegram"}` on the
+Alertmanager metrics endpoint.
