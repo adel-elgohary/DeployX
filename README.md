@@ -503,11 +503,11 @@ real cAdvisor / kube-state-metrics series for the `deployx` namespace: replicas
 ready, restarts, pod CPU/memory, network traffic, CPU throttling, and SQLite
 volume usage.
 
-Alertmanager is wired to a Telegram bot (`k8s/monitoring/alertmanager-telegram.example.yaml`):
-critical and warning alerts are pushed to Telegram with `send_resolved`, while
-the always-firing `Watchdog` alert stays on the silent `null` receiver. Apply
-the template with your bot token and chat id as described in
-`k8s/monitoring/README.md`.
+Alertmanager can push alerts to a Telegram bot through
+`k8s/monitoring/alertmanager-telegram.example.yaml`: critical and warning
+alerts are delivered with `send_resolved`, while the always-firing `Watchdog`
+alert stays on the silent `null` receiver. Apply the template with your bot
+token and chat id as described in `k8s/monitoring/README.md` to enable it.
 
 To add app-level HTTP metrics (request rate, latency, status codes), install
 `django-prometheus`, expose `/metrics`, and add a `ServiceMonitor` selecting
