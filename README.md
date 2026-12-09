@@ -237,9 +237,22 @@ The Jenkins controller runs on EC2, but **tests, analysis, build, scan, and depl
 │   ├── ingress.yaml                  # Shared ALB Ingress (path /)
 │   ├── secret.example.yaml           # Example only — never commit the real secret
 │   └── kustomization.yaml
+├── docs/                             # Full engineering guide (source + generated PDF)
+│   ├── build_guide.py                # Renders the guide to HTML and prints the PDF
+│   ├── guide/                        # Chapters part0 … part13 + common.py + style.css
+│   └── DeployX-Full-Guide.pdf        # Generated: 143-page A4 guide
+├── demo/                             # Demonstration video pipeline
+│   ├── build_video.py                # TTS + screenshots → MP4 (Pillow/imageio/ffmpeg)
+│   └── assets/                       # Screenshots and voice-over clips
+├── unity-photon-chess-multiplayer/   # Standalone Photon PUN 2 chess scripts (Unity)
+│   └── Scripts/
 ├── Jenkinsfile
 └── README.md
 ```
+
+> **Note:** `demo/DeployX-Demo.mp4` and `docs/DeployX-Full-Guide.html` are generated
+> build outputs and are intentionally `.gitignore`d; regenerate them with
+> `demo/build_video.py` and `docs/build_guide.py`.
 
 ---
 
@@ -670,7 +683,7 @@ Local defaults are development-friendly: `DEBUG` defaults to `False` (set `DJANG
 | Jenkins pipeline (tests → SonarQube → build → scan → push → deploy → health) | ✅ Done — build `#14` end-to-end |
 | SonarQube analysis (`deployx-readit`) | ✅ Done — 970 ncloc, 0 bugs, 0 vulnerabilities, quality gate `OK` |
 | `/healthz/` probes + ALB target-group health checks | ✅ Done |
-| `terraform plan` after apply | ✅ No changes |
+| `terraform plan` after apply | ✅ No destructive changes — only in-place EKS addon version bumps (Jenkins AMI is pinned with `ignore_changes`) |
 
 **Real pipeline run (Jenkins build #14):** tests passed → **SonarQube analysis succeeded** (`deployx-readit`: 970 ncloc, 0 bugs, 0 vulnerabilities, quality gate `OK`) → Kaniko built `build-14` → Trivy reported no HIGH/CRITICAL issues → image pushed and tagged `latest` + `stable` → deployed with `kubectl set image deployment/readit django=...` → rollout completed → smoke test `GET /healthz/` returned `{"status": "ok", "app": "readit"}`.
 

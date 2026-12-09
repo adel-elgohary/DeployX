@@ -57,3 +57,7 @@ kubeconfig
 # Real Alertmanager Telegram config (contains the bot token)
 k8s/monitoring/alertmanager-telegram.yaml
 
+# Generated media / docs artifacts (reproduce from the checked-in sources)
+/demo/DeployX-Demo.mp4
+/docs/DeployX-Full-Guide.html
+
