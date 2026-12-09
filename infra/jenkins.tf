@@ -139,6 +139,13 @@ resource "aws_instance" "jenkins" {
   tags = {
     Name = "${var.project_name}-jenkins"
   }
+
+  # Pin the deployed AMI: data.aws_ami.ubuntu is most_recent, so a newly
+  # published Canonical image would otherwise force a destroy/recreate of
+  # Jenkins (wiping jobs and build history). Bump the AMI deliberately.
+  lifecycle {
+    ignore_changes = [ami]
+  }
 }
 
 resource "aws_eip" "jenkins" {
