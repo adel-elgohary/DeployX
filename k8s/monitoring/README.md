@@ -28,6 +28,21 @@ appears under **Dashboards → Readit Monitoring (Django)** within ~30s.
 > by the Django image yet. To add them, install `django-prometheus`, expose
 > `/metrics`, and add a `ServiceMonitor` selecting `app=readit` on port `http`.
 
+## Shared ALB ingresses
+
+Grafana and Prometheus are exposed through the same internet-facing ALB as the
+app (IngressGroup `devops27-shared-public`), at `/grafana` and `/prometheus`:
+
+```bash
+kubectl apply -f k8s/monitoring/grafana-ingress.yaml
+kubectl apply -f k8s/monitoring/prometheus-ingress.yaml
+```
+
+> **Health check path matters.** Prometheus is served under the `/prometheus`
+> route prefix, so its ALB health check must be `/prometheus/-/healthy`. A bare
+> `/-/healthy` returns `404`, leaves the target group `unhealthy`, and can cause
+> intermittent `503`s at the ALB. Grafana uses `/api/health`.
+
 ## Telegram alerting
 
 This is **live**: the Alertmanager CR references the

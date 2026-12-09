@@ -236,7 +236,12 @@ The Jenkins controller runs on EC2, but **tests, analysis, build, scan, and depl
 │   ├── service.yaml                  # Service readit (ClusterIP)
 │   ├── ingress.yaml                  # Shared ALB Ingress (path /)
 │   ├── secret.example.yaml           # Example only — never commit the real secret
-│   └── kustomization.yaml
+│   ├── kustomization.yaml
+│   └── monitoring/                   # kube-prometheus-stack add-ons
+│       ├── grafana-ingress.yaml      # /grafana on the shared ALB
+│       ├── prometheus-ingress.yaml   # /prometheus on the shared ALB (health check /prometheus/-/healthy)
+│       ├── readit-dashboard-configmap.yaml
+│       └── alertmanager-telegram.example.yaml
 ├── docs/                             # Full engineering guide (source + generated PDF)
 │   ├── build_guide.py                # Renders the guide to HTML and prints the PDF
 │   ├── guide/                        # Chapters part0 … part13 + common.py + style.css
